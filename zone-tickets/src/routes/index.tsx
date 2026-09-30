@@ -10,26 +10,26 @@ interface CsvRowData {
 }
 
 export interface TicketRow {
-  TicketId: string
-  Region: string
-  Category: string
-  Priority: string
-  Date: string
-  Field6?: string
-  Field7?: string
-  Description: string
+  ticketId: string
+  zone: string
+  category: string
+  priority: string
+  openedOn: string
+  closeOn: string
+  estimatedHours: string
+  summary: string
 }
 
 const mapTicketRows = (rows: string[][]): TicketRow[] =>
   rows.map((row) => ({
-    TicketId: row[0] || '',
-    Region: row[1] || '',
-    Category: row[2] || '',
-    Priority: row[3] || '',
-    Date: row[4] || '',
-    Field6: row[5] || '',
-    Field7: row[6] || '',
-    Description: row[7] || '',
+    ticketId: row[0] || '',
+    zone: row[1] || '',
+    category: row[2] || '',
+    priority: row[3] || '',
+    openedOn: row[4] || '',
+    closeOn: row[5] || '',
+    estimatedHours: row[6] || '',
+    summary: row[7] || '',
   }))
 
 export const Route = createFileRoute('/')({
@@ -50,28 +50,28 @@ function HomePage() {
     const fileList = event.target.files
     if (!fileList || fileList.length === 0) return
 
-    const selectedFile = fileList[0]
+    const file = fileList[0]
 
-    if (!selectedFile.name.endsWith('.csv')) {
+    if (!file.name.endsWith('.csv')) {
       alert('Please select a valid .csv file.')
       event.target.value = ''
       return
     }
 
-    if (selectedFile.size > 5242880) {
+    if (file.size > 5242880) {
       alert(`File is too large. Maximum allowed size is 5 MiB.`)
       event.target.value = ''
       return
     }
 
-    setFile(selectedFile)
+    setFile(file)
     setIsProcessing(true)
 
     const rowsCollected: CsvRowData[] = []
     let truncatedFlag = false
     let rejectedRows = 0
 
-    Papa.parse<CsvRowData>(selectedFile, {
+    Papa.parse<CsvRowData>(file, {
       encoding: 'UTF-8',
       header: true,
       skipEmptyLines: true,
@@ -91,18 +91,18 @@ function HomePage() {
           parser.abort()
         }
       },
-      complete: function () {
-        console.log('Raw parsed CSV rows before TicketRow mapping:', selectedFile)
+    complete: function () {
+        console.log('Raw parsed CSV rows before TicketRow mapping:', file)
         const mappedTickets: TicketRow[] = mapTicketRows(
           rowsCollected.map((row) => [
-            row.TicketId || '',
-            row.Region || '',
-            row.Category || '',
-            row.Priority || '',
-            row.Date || '',
-            row.Field6 || '',
-            row.Field7 || '',
-            row.Description || '',
+            row.ticket_id || '',
+            row.zone || '',
+            row.category || '',
+            row.priority || '',
+            row.opened_on || '',
+            row.closed_on || '',
+            row.estimated_hours || '',
+            row.summary || '',
           ]),
         )
 
@@ -111,7 +111,7 @@ function HomePage() {
         setIsTruncated(truncatedFlag)
         setIsProcessing(false)
         setStatusMessage(
-          `Loaded ${selectedFile.name}: ${rowsCollected.length.toLocaleString()} accepted, ${rejectedRows.toLocaleString()} rejected.`,
+          `Loaded ${file.name}: ${rowsCollected.length.toLocaleString()} accepted, ${rejectedRows.toLocaleString()} rejected.`,
         )
         console.log('Mapped TicketRow data received:', mappedTickets)
         console.log(`Ingested ${rowsCollected.length} rows.`)
