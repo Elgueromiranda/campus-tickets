@@ -4,7 +4,7 @@ export const Route = createFileRoute('/records')({
   component: RecordsPage,
 })
 
-export function RecordsSection() {
+export function RecordsSection({ onFilterChange }: RecordsSectionProps) {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
@@ -44,6 +44,7 @@ export function RecordsSection() {
           <select
             id="zone-select"
             className="block w-full rounded-md border-slate-300 bg-white py-2 text-sm text-slate-700 focus:border-slate-500 focus:ring-slate-500"
+            onChange={(event) => onFilterChange(event.target.value)}
           >
             <option value="">All zones</option>
             <option value="north">North</option>

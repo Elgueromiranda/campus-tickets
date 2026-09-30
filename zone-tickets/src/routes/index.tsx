@@ -105,6 +105,7 @@ function HomePage() {
             row.summary || '',
           ]),
         )
+        //"North", "Central", "South"
 
         setRejectedCount(rejectedRows)
         setParsedRows(rowsCollected)
@@ -226,7 +227,7 @@ function HomePage() {
         </form>
       </section>
 
-      <RecordsSection />
+      <RecordsSection onFilterChange={setFilter} />
       <WorkloadSection />
       <TicketsSection />
 
@@ -241,3 +242,8 @@ function HomePage() {
     </main>
   )
 }
+
+
+function setFilter() {
+  console.log("Hello, World!");
+} 
