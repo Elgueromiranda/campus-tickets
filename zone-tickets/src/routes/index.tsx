@@ -40,12 +40,10 @@ function HomePage() {
   const [file, setFile] = useState<File | null>(null)
   const [parsedRows, setParsedRows] = useState<CsvRowData[]>([])
   const [isTruncated, setIsTruncated] = useState<boolean>(false)
-  const [statusMessage, setStatusMessage] = useState('Ready for a file. Start with verification.csv or campus-tickets.csv .')
+  const [statusMessage, setStatusMessage] = useState('Ready for a file. Start with verification.csv or campus-tickets.csv.')
   const [rejectedCount, setRejectedCount] = useState(0)
   const [isProcessing, setIsProcessing] = useState(false)
 
-  const MAX_FILE_SIZE_MIB = 5
-  const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MIB * 1024 * 1024
   const MAX_ROWS = 10000
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -60,16 +58,14 @@ function HomePage() {
       return
     }
 
-    if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
-      alert(`File is too large. Maximum allowed size is ${MAX_FILE_SIZE_MIB} MiB.`)
+    if (selectedFile.size > 5242880) {
+      alert(`File is too large. Maximum allowed size is 5 MiB.`)
       event.target.value = ''
       return
     }
 
     setFile(selectedFile)
     setIsProcessing(true)
-    setStatusMessage('Ready for a file. Start with verification.csv or campus-tickets.csv .')
-    setRejectedCount(0)
 
     const rowsCollected: CsvRowData[] = []
     let truncatedFlag = false
@@ -96,7 +92,7 @@ function HomePage() {
         }
       },
       complete: function () {
-        console.log('Raw parsed CSV rows before TicketRow mapping:', rowsCollected)
+        console.log('Raw parsed CSV rows before TicketRow mapping:', selectedFile)
         const mappedTickets: TicketRow[] = mapTicketRows(
           rowsCollected.map((row) => [
             row.TicketId || '',
@@ -191,21 +187,16 @@ function HomePage() {
 
           {!file && (
             <div className="space-y-1.5 text-sm">
-            <hr className="border-t border-slate-200" />
               <p className="text-slate-600">{statusMessage}</p>
             </div>
           )}
 
           {file && !isProcessing && (
             <div className="space-y-1.5 text-sm">
-              <hr
-                className={`border-t border-slate-200 transition-opacity duration-300 ${
-                  file ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                }`}
-              />
               {file && !isProcessing ? (
                 <>
                   <p className="text-slate-600">{statusMessage}</p>
+                  <hr className="border-t border-slate-200" />
                   <div className="text-slate-900">
                     <span className="font-semibold">Active dataset:</span>{' '}
                     {file.name}
