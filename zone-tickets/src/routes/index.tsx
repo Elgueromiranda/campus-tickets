@@ -53,7 +53,7 @@ function HomePage() {
 
 
     const handleFilterChange = (e) => { 
-
+        console.log(e)
 
     }
 
