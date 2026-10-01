@@ -38,8 +38,8 @@ export const Route = createFileRoute('/')({
 
 function HomePage() {
   const [file, setFile] = useState<File | null>(null)
-  const [csvRecords, setCsvRecords] = useState<CsvRowData[]>([])
-  const [filteredRecords, setFilteredRecords] = useState(TicketRow[])
+  const [csvRecords, setCsvRecords] = useState<TicketRow[]>([])
+  const [filteredRecords, setFilteredRecords] = useState<TicketRow[]>()
   const [isTruncated, setIsTruncated] = useState<boolean>(false)
   const [statusMessage, setStatusMessage] = useState('Ready for a file. Start with verification.csv or campus-tickets.csv.')
   const [rejectedCount, setRejectedCount] = useState(0)
@@ -58,7 +58,39 @@ function HomePage() {
     const next = { ...prev, ...patch };
     return next;
   });
-    setFilteredRecords(csvRecords.filter(record => user.role === 'Admin'));
+
+    if (filter.hasOwnProperty("reset") || (filter.search === '' && filter.zone === 'all' && filter.status === 'all' && filter.sort === 'oldest')) {
+      setFilteredRecords(csvRecords);
+    } else {
+      switch (filter.zone) {
+        case "north":
+              setFilteredRecords(filteredRecords?.filter(record => record.zone === "north"))
+          break;
+        case "central":
+              setFilteredRecords(filteredRecords?.filter(record => record.zone === "central"))
+          break;
+        case "south":
+              setFilteredRecords(filteredRecords?.filter(record => record.zone === "south"))
+          break;
+
+        default:
+
+      }
+
+      switch (filter.status) {
+        case "open":
+              setFilteredRecords(filteredRecords?.filter(record => !!record.closeOn))
+          break;
+        case "closed":
+              setFilteredRecords(filteredRecords?.filter(record => !record.closeOn))
+          break;
+        default:
+
+      }
+      
+
+    }
+
 
 };
 
@@ -125,7 +157,8 @@ function HomePage() {
 
         setRejectedCount(rejectedRows)
         setIsTruncated(truncatedFlag)
-        setCsvRecords(records)
+        setCsvRecords(mappedTickets)
+        setFilteredRecords(csvRecords);
         setIsProcessing(false)
         setStatusMessage(
           `Loaded ${file.name}: ${records.length.toLocaleString()} accepted, ${rejectedRows.toLocaleString()} rejected.`,
