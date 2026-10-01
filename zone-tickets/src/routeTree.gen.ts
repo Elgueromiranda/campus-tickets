@@ -10,24 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AboutRouteImport } from './routes/about'
-import { Route as RecordsRouteImport } from './routes/records'
 import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as WorkloadRouteImport } from './routes/workload'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AboutRoute = AboutRouteImport.update({
-  id: '/about',
-  path: '/about',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RecordsRoute = RecordsRouteImport.update({
-  id: '/records',
-  path: '/records',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TicketsRoute = TicketsRouteImport.update({
@@ -43,38 +31,30 @@ const WorkloadRoute = WorkloadRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
-  '/records': typeof RecordsRoute
   '/tickets': typeof TicketsRoute
   '/workload': typeof WorkloadRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
-  '/records': typeof RecordsRoute
   '/tickets': typeof TicketsRoute
   '/workload': typeof WorkloadRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
-  '/records': typeof RecordsRoute
   '/tickets': typeof TicketsRoute
   '/workload': typeof WorkloadRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/records' | '/tickets' | '/workload'
+  fullPaths: '/' | '/tickets' | '/workload'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/records' | '/tickets' | '/workload'
-  id: '__root__' | '/' | '/about' | '/records' | '/tickets' | '/workload'
+  to: '/' | '/tickets' | '/workload'
+  id: '__root__' | '/' | '/tickets' | '/workload'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AboutRoute: typeof AboutRoute
-  RecordsRoute: typeof RecordsRoute
   TicketsRoute: typeof TicketsRoute
   WorkloadRoute: typeof WorkloadRoute
 }
@@ -86,20 +66,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/about': {
-      id: '/about'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/records': {
-      id: '/records'
-      path: '/records'
-      fullPath: '/records'
-      preLoaderRoute: typeof RecordsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tickets': {
@@ -121,8 +87,6 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AboutRoute: AboutRoute,
-  RecordsRoute: RecordsRoute,
   TicketsRoute: TicketsRoute,
   WorkloadRoute: WorkloadRoute,
 }

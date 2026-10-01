@@ -1,11 +1,11 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Papa from 'papaparse'
 import { createFileRoute } from '@tanstack/react-router'
-import { RecordsSection } from './records'
+import { Filter } from './filter'
 import { WorkloadSection } from './workload'
 import { TicketsSection } from './tickets'
 
-interface CsvRowData {
+export interface CsvRowData {
   [key: string]: string | undefined
 }
 
@@ -38,13 +38,25 @@ export const Route = createFileRoute('/')({
 
 function HomePage() {
   const [file, setFile] = useState<File | null>(null)
-  const [parsedRows, setParsedRows] = useState<CsvRowData[]>([])
+  const [csvRecords, setCsvRecords] = useState<CsvRowData[]>([])
   const [isTruncated, setIsTruncated] = useState<boolean>(false)
   const [statusMessage, setStatusMessage] = useState('Ready for a file. Start with verification.csv or campus-tickets.csv.')
   const [rejectedCount, setRejectedCount] = useState(0)
   const [isProcessing, setIsProcessing] = useState(false)
-
+  const [filter, setFilter] = useState({
+    searchQuery: '',
+    zone: 'all',
+    status: 'all',
+    sort: "oldest"
+  });
   const MAX_ROWS = 10000
+
+
+    const handleFilterChange = (e) => { 
+
+
+    }
+
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = event.target.files
@@ -67,7 +79,7 @@ function HomePage() {
     setFile(file)
     setIsProcessing(true)
 
-    const rowsCollected: CsvRowData[] = []
+    const records: CsvRowData[] = []
     let truncatedFlag = false
     let rejectedRows = 0
 
@@ -84,8 +96,8 @@ function HomePage() {
           return
         }
 
-        if (rowsCollected.length < MAX_ROWS) {
-          rowsCollected.push(row)
+        if (records.length < MAX_ROWS) {
+          records.push(row)
         } else {
           truncatedFlag = true
           parser.abort()
@@ -94,28 +106,28 @@ function HomePage() {
     complete: function () {
         console.log('Raw parsed CSV rows before TicketRow mapping:', file)
         const mappedTickets: TicketRow[] = mapTicketRows(
-          rowsCollected.map((row) => [
-            row.ticket_id || '',
-            row.zone || '',
-            row.category || '',
-            row.priority || '',
-            row.opened_on || '',
-            row.closed_on || '',
-            row.estimated_hours || '',
-            row.summary || '',
+          records.map((record) => [
+            record.ticket_id || '',
+            record.zone || '',
+            record.category || '',
+            record.priority || '',
+            record.opened_on || '',
+            record.closed_on || '',
+            record.estimated_hours || '',
+            record.summary || '',
           ]),
         )
         //"North", "Central", "South"
 
         setRejectedCount(rejectedRows)
-        setParsedRows(rowsCollected)
         setIsTruncated(truncatedFlag)
+        setCsvRecords(records)
         setIsProcessing(false)
         setStatusMessage(
-          `Loaded ${file.name}: ${rowsCollected.length.toLocaleString()} accepted, ${rejectedRows.toLocaleString()} rejected.`,
+          `Loaded ${file.name}: ${records.length.toLocaleString()} accepted, ${rejectedRows.toLocaleString()} rejected.`,
         )
         console.log('Mapped TicketRow data received:', mappedTickets)
-        console.log(`Ingested ${rowsCollected.length} rows.`)
+        console.log(`Ingested ${records.length} rows.`)
       },
       error: function (error: Error) {
         console.error('Error parsing CSV:', error)
@@ -124,11 +136,7 @@ function HomePage() {
     })
   }
 
-  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    alert('Form validated by HTML and submitted successfully!')
-    console.log('Data to submit:', parsedRows)
-  }
+
 
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
@@ -152,7 +160,6 @@ function HomePage() {
       </header>
 
       <section className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <form onSubmit={handleFormSubmit} className="space-y-5">
           <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
             <div>
               <h2 className="text-base font-semibold text-slate-900">Load a local dataset</h2>
@@ -202,7 +209,7 @@ function HomePage() {
                     <span className="font-semibold">Active dataset:</span>{' '}
                     {file.name}
                     <div className="font-medium text-slate-800">
-                      {parsedRows.length.toLocaleString()} accepted / {rejectedCount.toLocaleString()} rejected
+                      {csvRecords.length.toLocaleString()} accepted / {rejectedCount.toLocaleString()} rejected
                     </div>
                   </div>
 
@@ -218,16 +225,10 @@ function HomePage() {
             </div>
           )}
 
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
-          >
-            Submit CSV Data
-          </button>
-        </form>
+
       </section>
 
-      <RecordsSection onFilterChange={setFilter} />
+      <Filter handleFilterChange={handleFilterChange} />
       <WorkloadSection />
       <TicketsSection />
 
@@ -244,6 +245,3 @@ function HomePage() {
 }
 
 
-function setFilter() {
-  console.log("Hello, World!");
-} 

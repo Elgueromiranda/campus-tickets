@@ -1,10 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router'
 
-export const Route = createFileRoute('/records')({
-  component: RecordsPage,
-})
-
-export function RecordsSection({ onFilterChange }: RecordsSectionProps) {
+export function Filter({onFilterChange}) {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
@@ -12,6 +7,7 @@ export function RecordsSection({ onFilterChange }: RecordsSectionProps) {
         <button
           type="button"
           className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm transition hover:bg-slate-50"
+          onClick={(event) => onFilterChange(event.target)}
         >
           Reset filters
         </button>
@@ -33,6 +29,8 @@ export function RecordsSection({ onFilterChange }: RecordsSectionProps) {
               type="text"
               placeholder="e.g. inspection"
               className="block w-full rounded-md border-slate-300 bg-white py-2 pl-9 text-sm placeholder-slate-400 focus:border-slate-500 focus:ring-slate-500"
+              onChange={(event) => onFilterChange(event.target.value)}
+
             />
           </div>
         </div>
@@ -44,8 +42,7 @@ export function RecordsSection({ onFilterChange }: RecordsSectionProps) {
           <select
             id="zone-select"
             className="block w-full rounded-md border-slate-300 bg-white py-2 text-sm text-slate-700 focus:border-slate-500 focus:ring-slate-500"
-            onChange={(event) => onFilterChange(event.target.value)}
-          >
+            onChange={(event) => onFilterChange(event.target.value)}          >
             <option value="">All zones</option>
             <option value="north">North</option>
             <option value="central">Central</option>
@@ -60,6 +57,7 @@ export function RecordsSection({ onFilterChange }: RecordsSectionProps) {
           <select
             id="status-select"
             className="block w-full rounded-md border-slate-300 bg-white py-2 text-sm text-slate-700 focus:border-slate-500 focus:ring-slate-500"
+            onChange={(event) => onFilterChange(event.target.value)}
           >
             <option value="">All statuses</option>
             <option value="open">Open</option>
@@ -74,6 +72,7 @@ export function RecordsSection({ onFilterChange }: RecordsSectionProps) {
           <select
             id="sort-select"
             className="block w-full rounded-md border-slate-300 bg-white py-2 text-sm text-slate-700 focus:border-slate-500 focus:ring-slate-500"
+            onChange={(event) => onFilterChange(event.target.value)}
           >
             <option value="">Oldest opening first</option>
             <option value="newest">Newest opening first</option>
@@ -82,10 +81,23 @@ export function RecordsSection({ onFilterChange }: RecordsSectionProps) {
           </select>
         </div>
       </div>
+       <div>
+       </div>
+          {/*   <ul>
+        records.map((record) => (
+          <tr key={record.ticket_id}>
+         <td className="ticket_id">{record.ticket_id}</td>
+         <td className="zone">{record.zone}</td>
+         <td className="category">{record.category}</td>
+         <td className="priority">{record.priority}</td>
+         <td className="openedOn">{record.openedOn}</td>
+         <td className="closeOn">{record.closeOn}</td>
+         <td className="estimatedHours">{record.estimatedHours}</td>
+         <td className="summary">{record.summary}</td>
+          </tr>
+      </ul>*/}
     </section>
   )
 }
 
-function RecordsPage() {
-  return <RecordsSection />
-}
+
