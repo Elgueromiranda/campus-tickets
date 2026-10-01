@@ -7,7 +7,7 @@ export function Filter({handleFilterChange}) {
         <button
           type="button"
           className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm transition hover:bg-slate-50"
-          onClick={(event) => handleFilterChange(event.target)}
+          onClick={(e) => handleFilterChange({reset: "reset"})}
         >
           Reset filters
         </button>
@@ -29,7 +29,7 @@ export function Filter({handleFilterChange}) {
               type="text"
               placeholder="e.g. inspection"
               className="block w-full rounded-md border-slate-300 bg-white py-2 pl-9 text-sm placeholder-slate-400 focus:border-slate-500 focus:ring-slate-500"
-              onChange={(event) => handleFilterChange(event.target.value)}
+              onChange={(e) => handleFilterChange({search: e.target.value})}
 
             />
           </div>
@@ -42,7 +42,8 @@ export function Filter({handleFilterChange}) {
           <select
             id="zone-select"
             className="block w-full rounded-md border-slate-300 bg-white py-2 text-sm text-slate-700 focus:border-slate-500 focus:ring-slate-500"
-            onChange={(event) => handleFilterChange(event.target.value)}          >
+            onChange={(e) => handleFilterChange({zone: e.target.value})}
+          >
             <option value="">All zones</option>
             <option value="north">North</option>
             <option value="central">Central</option>
@@ -57,7 +58,7 @@ export function Filter({handleFilterChange}) {
           <select
             id="status-select"
             className="block w-full rounded-md border-slate-300 bg-white py-2 text-sm text-slate-700 focus:border-slate-500 focus:ring-slate-500"
-            onChange={(event) => handleFilterChange(event.target.value)}
+            onChange={(e) => handleFilterChange({status: e.target.value})}
           >
             <option value="">All statuses</option>
             <option value="open">Open</option>
@@ -72,7 +73,7 @@ export function Filter({handleFilterChange}) {
           <select
             id="sort-select"
             className="block w-full rounded-md border-slate-300 bg-white py-2 text-sm text-slate-700 focus:border-slate-500 focus:ring-slate-500"
-            onChange={(event) => handleFilterChange(event.target.value)}
+            onChange={(e) => handleFilterChange({sort: e.target.value})}
           >
             <option value="">Oldest opening first</option>
             <option value="newest">Newest opening first</option>

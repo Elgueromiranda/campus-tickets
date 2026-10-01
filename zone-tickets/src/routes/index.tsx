@@ -39,12 +39,13 @@ export const Route = createFileRoute('/')({
 function HomePage() {
   const [file, setFile] = useState<File | null>(null)
   const [csvRecords, setCsvRecords] = useState<CsvRowData[]>([])
+  const [filteredRecords, setFilteredRecords] = useState(TicketRow[])
   const [isTruncated, setIsTruncated] = useState<boolean>(false)
   const [statusMessage, setStatusMessage] = useState('Ready for a file. Start with verification.csv or campus-tickets.csv.')
   const [rejectedCount, setRejectedCount] = useState(0)
   const [isProcessing, setIsProcessing] = useState(false)
   const [filter, setFilter] = useState({
-    searchQuery: '',
+    search: '',
     zone: 'all',
     status: 'all',
     sort: "oldest"
@@ -52,11 +53,14 @@ function HomePage() {
   const MAX_ROWS = 10000
 
 
-    const handleFilterChange = (e) => { 
-        console.log(e)
+    const handleFilterChange = (patch) => {
+    setFilter((prev) => {
+    const next = { ...prev, ...patch };
+    return next;
+  });
+    setFilteredRecords(csvRecords.filter(record => user.role === 'Admin'));
 
-    }
-
+};
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = event.target.files
