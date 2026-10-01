@@ -4,6 +4,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Filter } from './filter'
 import { WorkloadSection } from './workload'
 import { TicketsSection } from './tickets'
+import { SourceTextModule } from 'vm'
 
 export interface CsvRowData {
   [key: string]: string | undefined
@@ -13,11 +14,29 @@ export interface TicketRow {
   ticketId: string
   zone: string
   category: string
-  priority: string
+  priority: number
   openedOn: string
   closeOn: string
   estimatedHours: string
   summary: string
+}
+export const Priority = {
+  HIGH: 1,
+  NORMAL: 2,
+  LOW: 3,
+} as const 
+
+const parsePriority = (priorityStr: string): number => {
+  switch (priorityStr.trim().toLowerCase()) {
+    case 'high':
+      return Priority.HIGH   // 1
+    case 'normal':
+      return Priority.NORMAL   // 1
+    case 'low':
+      return Priority.LOW    // 3
+    default:
+      return Priority.LOW    // Fallback if missing or unexpected
+  }
 }
 
 const mapTicketRows = (rows: string[][]): TicketRow[] =>
@@ -25,7 +44,7 @@ const mapTicketRows = (rows: string[][]): TicketRow[] =>
     ticketId: row[0] || '',
     zone: row[1] || '',
     category: row[2] || '',
-    priority: row[3] || '',
+    priority: parsePriority(row[3] || ''),
     openedOn: row[4] || '',
     closeOn: row[5] || '',
     estimatedHours: row[6] || '',
@@ -39,7 +58,7 @@ export const Route = createFileRoute('/')({
 function HomePage() {
   const [file, setFile] = useState<File | null>(null)
   const [csvRecords, setCsvRecords] = useState<TicketRow[]>([])
-  const [filteredRecords, setFilteredRecords] = useState<TicketRow[]>()
+  const [filteredRecords, setFilteredRecords] = useState<TicketRow[]>([])
   const [isTruncated, setIsTruncated] = useState<boolean>(false)
   const [statusMessage, setStatusMessage] = useState('Ready for a file. Start with verification.csv or campus-tickets.csv.')
   const [rejectedCount, setRejectedCount] = useState(0)
@@ -53,7 +72,7 @@ function HomePage() {
   const MAX_ROWS = 10000
 
 
-    const handleFilterChange = (patch) => {
+    const handleFilterChange = (patch: React.FormEvent<HTMLFormElement>):void => {
     setFilter((prev) => {
     const next = { ...prev, ...patch };
     return next;
@@ -90,17 +109,13 @@ function HomePage() {
       }
 
       switch (filter.sort) {
-        case "open":
-              setFilteredRecords(filteredRecords?.filter(record => !!record.closeOn))
-          break;
-        case "closed":
-              setFilteredRecords(filteredRecords?.filter(record => !record.closeOn))
-          break;
+        case 'priority':
+          setFilteredRecords([...filteredRecords].sort((a, b) => a.priority - b.priority))
+          break
         default:
-
       }
       
-
+      console.log(filteredRecords)
 
     }
 
