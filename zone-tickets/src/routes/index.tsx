@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, {  useState } from 'react'
 import Papa from 'papaparse'
 import { createFileRoute } from '@tanstack/react-router'
 import { Filter } from './filter'
@@ -60,7 +60,8 @@ function HomePage() {
   });
 
     if (filter.hasOwnProperty("reset") || (filter.search === '' && filter.zone === 'all' && filter.status === 'all' && filter.sort === 'oldest')) {
-      setFilteredRecords(csvRecords);
+      setFilteredRecords(csvRecords.filter(record => record.openedOn)
+    .sort((a, b) => new Date(a.openedOn).getTime() - new Date(b.openedOn).getTime()));
     } else {
       switch (filter.zone) {
         case "north":
@@ -87,7 +88,19 @@ function HomePage() {
         default:
 
       }
+
+      switch (filter.sort) {
+        case "open":
+              setFilteredRecords(filteredRecords?.filter(record => !!record.closeOn))
+          break;
+        case "closed":
+              setFilteredRecords(filteredRecords?.filter(record => !record.closeOn))
+          break;
+        default:
+
+      }
       
+
 
     }
 
