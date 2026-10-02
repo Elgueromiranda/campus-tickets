@@ -4,17 +4,82 @@ export const Route = createFileRoute('/workload')({
   component: WorkloadPage,
 })
 
-export function WorkloadSection({records}) {
+export function WorkloadSection({records, filter}) {
   const open = records.filter(record => !record.closeOn);
 
   const targetDate = new Date("2026-03-19");
   const overdue = open.filter(item => new Date(item.openedOn).getTime() < targetDate.getTime());
+
   const estimatedTickets = open.filter(record => record.estimatedHours);
+
   let estimatedHours = 0;
 
   for (const obj of estimatedTickets) {
     estimatedHours += parseFloat(obj.estimatedHours) || 0;
   }
+
+  const north = records.filter(record => record.zone === "north")
+  const central = records.filter(record => record.zone === "central")
+  const south = records.filter(record => record.zone === "south")
+  console.log(north)
+  console.log(central)
+  console.log(south)
+  const defaultRow = {
+  matching: "0",
+  open: "0",
+  overdue: "0",
+  known: "0",
+  estimate: "No open tickets; coverage N/A"
+};
+
+let row1 = { ...defaultRow };
+let row2 = { ...defaultRow };
+let row3 = { ...defaultRow };
+const rowDate = new Date("2026-03-18");
+
+switch (filter) {
+  case 'north':
+    row1.matching = north.length;
+    row1.open = north.filter(record => !record.closeOn).length;
+    row1.overdue = north.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
+    row1.known = north.filter(record => record.estimatedHours).length;
+    row1.estimate = `${row1.open} of ${row1.open} open tickets estimated; ${row1.open} unknown.`;
+    break;
+  case 'central':
+    row2.matching = central.length;
+    row2.open = central.filter(record => !record.closeOn).length;
+    row2.overdue = central.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
+    row2.known = central.filter(record => record.estimatedHours).length;
+    row2.estimate =  `${row1.open} of ${row2.open} open tickets estimated; ${row1.open} unknown.`
+    break;
+  case 'south':
+    row3.matching = south.length;
+    row3.open = south.filter(record => !record.closeOn).length;
+    row3.overdue = south.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
+    row3.known = south.filter(record => record.estimatedHours).length;
+    row3.estimate = `${row1.open} of ${row3.open} open tickets estimated; ${row1.open} unknown.`
+    break;
+  default:
+    row1.matching = north.length;
+    row1.open = north.filter(record => !record.closeOn).length;
+    row1.overdue = north.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
+    row1.estimate = `${row1.open} of ${row1.open} open tickets estimated; ${row1.open} unknown.`;
+    row2.matching = central.length;
+    row2.open = central.filter(record => !record.closeOn).length;
+    row2.overdue = central.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
+    row2.estimate =  `${row1.open} of ${row2.open} open tickets estimated; ${row1.open} unknown.`
+    row3.matching = south.length;
+    row3.open = south.filter(record => !record.closeOn).length;
+    row3.overdue = south.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
+    row3.estimate = `${row1.open} of ${row3.open} open tickets estimated; ${row1.open} unknown.`
+
+
+    row1.known = north.filter(record => record.estimatedHours && !record.closeOn).reduce((sum, item) => sum + parseFloat(item.estimatedHours), 0)
+    row2.known = central.filter(record => record.estimatedHours && !record.closeOn).reduce((sum, item) => sum + parseFloat(item.estimatedHours), 0)
+    row3.known = south.filter(record => record.estimatedHours && !record.closeOn).reduce((sum, item) => sum + parseFloat(item.estimatedHours), 0)
+
+
+}
 
 
   return (
@@ -68,27 +133,27 @@ export function WorkloadSection({records}) {
             <tbody className="divide-y divide-slate-100 bg-white">
               <tr className="hover:bg-slate-50">
                 <td className="px-4 py-3 font-semibold text-slate-900">North</td>
-                <td className="px-4 py-3 tabular-nums">120</td>
-                <td className="px-4 py-3 tabular-nums">69</td>
-                <td className="px-4 py-3 tabular-nums">52</td>
-                <td className="px-4 py-3 tabular-nums">362</td>
-                <td className="px-4 py-3 text-slate-600">64 of 69 open tickets estimated; 5 unknown.</td>
+                <td className="px-4 py-3 tabular-nums">{row1.matching}</td>
+                <td className="px-4 py-3 tabular-nums">{row1.open}</td>
+                <td className="px-4 py-3 tabular-nums">{row1.overdue}</td>
+                <td className="px-4 py-3 tabular-nums">{row1.known}</td>
+                <td className="px-4 py-3 text-slate-600">{row1.estimate}</td>
               </tr>
               <tr className="hover:bg-slate-50">
                 <td className="px-4 py-3 font-semibold text-slate-900">Central</td>
-                <td className="px-4 py-3 tabular-nums">80</td>
-                <td className="px-4 py-3 tabular-nums">31</td>
-                <td className="px-4 py-3 tabular-nums">18</td>
-                <td className="px-4 py-3 tabular-nums">123.5</td>
-                <td className="px-4 py-3 text-slate-600">23 of 31 open tickets estimated; 8 unknown.</td>
+                <td className="px-4 py-3 tabular-nums">{row2.matching}</td>
+                <td className="px-4 py-3 tabular-nums">{row2.open}</td>
+                <td className="px-4 py-3 tabular-nums">{row2.overdue}</td>
+                <td className="px-4 py-3 tabular-nums">{row2.known}</td>
+                <td className="px-4 py-3 text-slate-600">{row2.estimate}</td>
               </tr>
               <tr className="hover:bg-slate-50">
                 <td className="px-4 py-3 font-semibold text-slate-900">South</td>
-                <td className="px-4 py-3 tabular-nums">40</td>
-                <td className="px-4 py-3 tabular-nums">33</td>
-                <td className="px-4 py-3 tabular-nums">23</td>
-                <td className="px-4 py-3 tabular-nums">72</td>
-                <td className="px-4 py-3 text-slate-600">14 of 33 open tickets estimated; 19 unknown.</td>
+                <td className="px-4 py-3 tabular-nums">{row3.matching}</td>
+                <td className="px-4 py-3 tabular-nums">{row3.open}</td>
+                <td className="px-4 py-3 tabular-nums">{row3.overdue}</td>
+                <td className="px-4 py-3 tabular-nums">{row3.known}</td>
+                <td className="px-4 py-3 text-slate-600">{row3.estimate}</td>
               </tr>
             </tbody>
           </table>

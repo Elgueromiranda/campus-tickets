@@ -282,7 +282,7 @@ let result = [...csvRecords];
       </section>
 
       <Filter handleFilterChange={handleFilterChange} />
-      <WorkloadSection  records={filteredRecords} />
+      <WorkloadSection  records={filteredRecords} filter={filter.zone}/>
       <TicketsSection />
 
       <footer className="space-y-1 border-t border-slate-200 pt-4 text-xs text-slate-600 sm:text-sm">
