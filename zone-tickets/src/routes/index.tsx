@@ -1,4 +1,4 @@
-import React, {  useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import Papa from 'papaparse'
 import { createFileRoute } from '@tanstack/react-router'
 import { Filter } from './filter'
@@ -282,7 +282,7 @@ let result = [...csvRecords];
       </section>
 
       <Filter handleFilterChange={handleFilterChange} />
-      <WorkloadSection />
+      <WorkloadSection  records={filteredRecords} />
       <TicketsSection />
 
       <footer className="space-y-1 border-t border-slate-200 pt-4 text-xs text-slate-600 sm:text-sm">

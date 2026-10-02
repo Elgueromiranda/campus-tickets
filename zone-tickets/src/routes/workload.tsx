@@ -4,7 +4,7 @@ export const Route = createFileRoute('/workload')({
   component: WorkloadPage,
 })
 
-export function WorkloadSection() {
+export function WorkloadSection({records}) {
   return (
     <section className="space-y-4">
       <div>
@@ -17,7 +17,7 @@ export function WorkloadSection() {
       <div className="grid grid-cols-2 gap-6 pt-1 md:grid-cols-4">
         <div>
           <p className="text-xs font-medium text-slate-600">Matching tickets</p>
-          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">240</p>
+          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{records.lenght}</p>
         </div>
         <div>
           <p className="text-xs font-medium text-slate-600">Open tickets</p>
