@@ -1,4 +1,4 @@
-import React, {  useState } from 'react'
+import React, {  useEffect, useState } from 'react'
 import Papa from 'papaparse'
 import { createFileRoute } from '@tanstack/react-router'
 import { Filter } from './filter'
@@ -43,7 +43,7 @@ const parsePriority = (priorityStr: string): number => {
 const mapTicketRows = (rows: string[][]): TicketRow[] =>
   rows.map((row) => ({
     ticketId: row[0] || '',
-    zone: row[1] || '',
+    zone: row[1]?.toLowerCase() || '',
     category: row[2] || '',
     priority: parsePriority(row[3] || ''),
     openedOn: row[4] || '',
@@ -78,10 +78,8 @@ function HomePage() {
         ...filter,
           [key]: value
       }
-     setFilter(updatedFilter)
-    console.log(updatedFilter)
-    console.log(filter)
-    if (filter.hasOwnProperty("reset") || (filter.search === '' && filter.zone === 'all' && filter.status === 'all' && filter.sort === 'oldest')) {
+
+    if (updatedFilter.hasOwnProperty("reset") || (updatedFilter.search === '' && updatedFilter.zone === 'all' && updatedFilter.status === 'all' && updatedFilter.sort === 'oldest')) {
       setFilteredRecords(csvRecords);
       setFilter({
         search: '',
@@ -89,46 +87,25 @@ function HomePage() {
         status: 'all',
         sort: "oldest"
       });
-      console.log("inside")
     } else {
-      console.log(filter)
-      console.log("outside")
-      switch (filter.zone) {
-        case "north":
-              setFilteredRecords(filteredRecords?.filter(record => record.zone === "north"))
-          break;
-        case "central":
-              setFilteredRecords(filteredRecords?.filter(record => record.zone === "central"))
-          break;
-        case "south":
-              setFilteredRecords(filteredRecords?.filter(record => record.zone === "south"))
-          break;
+ 
+let result = [...csvRecords];
 
-        default:
+  if (["north", "central", "south"].includes(updatedFilter.zone)) {
+    result = result.filter(record => record.zone === updatedFilter.zone);
+  }
 
-      }
+  if (updatedFilter.status === "open") {
+    result = result.filter(record => !record.closeOn);
+  } else if (updatedFilter.status === "closed") {
+    result = result.filter(record => !!record.closeOn);
+  }
 
-      switch (filter.status) {
-        case "open":
-              setFilteredRecords(filteredRecords?.filter(record => !!record.closeOn))
-          break;
-        case "closed":
-              setFilteredRecords(filteredRecords?.filter(record => !record.closeOn))
-          break;
-        default:
-
-      }
-
-      switch (filter.sort) {
-        case 'priority':
-          setFilteredRecords([...filteredRecords].sort((a, b) => a.priority - b.priority))
-          console.log(filteredRecords)
-          break
-        default:
-      }
-      
-      console.log(filteredRecords)
-
+  if (updatedFilter.sort === "priority") {
+    result.sort((a, b) => a.priority - b.priority);
+  }
+  setFilteredRecords(result);
+  console.log(result)
     }
 
 
