@@ -74,14 +74,25 @@ function HomePage() {
 
 
     const handleFilterChange = (key: string, value:string):void => {
-    setFilter((prev) => ({
-        ...prev,
+     const updatedFilter = {
+        ...filter,
           [key]: value
-      }));
+      }
+     setFilter(updatedFilter)
+    console.log(updatedFilter)
+    console.log(filter)
     if (filter.hasOwnProperty("reset") || (filter.search === '' && filter.zone === 'all' && filter.status === 'all' && filter.sort === 'oldest')) {
       setFilteredRecords(csvRecords);
+      setFilter({
+        search: '',
+        zone: 'all',
+        status: 'all',
+        sort: "oldest"
+      });
+      console.log("inside")
     } else {
       console.log(filter)
+      console.log("outside")
       switch (filter.zone) {
         case "north":
               setFilteredRecords(filteredRecords?.filter(record => record.zone === "north"))
