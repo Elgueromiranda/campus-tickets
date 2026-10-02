@@ -5,6 +5,18 @@ export const Route = createFileRoute('/workload')({
 })
 
 export function WorkloadSection({records}) {
+  const open = records.filter(record => !record.closeOn);
+
+  const targetDate = new Date("2026-03-19");
+  const overdue = open.filter(item => new Date(item.openedOn).getTime() < targetDate.getTime());
+  const estimatedTickets = open.filter(record => record.estimatedHours);
+  let estimatedHours = 0;
+
+  for (const obj of estimatedTickets) {
+    estimatedHours += parseFloat(obj.estimatedHours) || 0;
+  }
+
+
   return (
     <section className="space-y-4">
       <div>
@@ -17,24 +29,24 @@ export function WorkloadSection({records}) {
       <div className="grid grid-cols-2 gap-6 pt-1 md:grid-cols-4">
         <div>
           <p className="text-xs font-medium text-slate-600">Matching tickets</p>
-          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{records.lenght}</p>
+          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{records.length}</p>
         </div>
         <div>
           <p className="text-xs font-medium text-slate-600">Open tickets</p>
-          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">133</p>
+          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{open.length}</p>
         </div>
         <div>
           <p className="text-xs font-medium text-slate-600">Overdue open</p>
-          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">93</p>
+          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{overdue.length}</p>
         </div>
         <div>
           <p className="text-xs font-medium text-slate-600">Known open hours</p>
-          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">557.5</p>
+          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{estimatedHours}</p>
         </div>
       </div>
 
       <div className="rounded border border-sky-100 bg-[#e8f1f8] px-4 py-2.5 text-xs font-normal text-slate-800 sm:text-sm">
-        101 of 133 open tickets estimated; 32 unknown.
+        {estimatedTickets.length} of {open.length} open tickets estimated; {open.length - estimatedTickets.length} unknown.
       </div>
 
       <div className="space-y-2 pt-2">
