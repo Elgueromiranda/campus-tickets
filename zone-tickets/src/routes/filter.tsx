@@ -7,7 +7,7 @@ export function Filter({handleFilterChange}) {
         <button
           type="button"
           className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm transition hover:bg-slate-50"
-          onClick={(e) => handleFilterChange({reset: "reset"})}
+          onClick={() => (handleFilterChange( "reset", "reset"))}
         >
           Reset filters
         </button>
@@ -42,7 +42,7 @@ export function Filter({handleFilterChange}) {
           <select
             id="zone-select"
             className="block w-full rounded-md border-slate-300 bg-white py-2 text-sm text-slate-700 focus:border-slate-500 focus:ring-slate-500"
-            onChange={(e) => handleFilterChange({zone: e.target.value})}
+            onChange={(e) => handleFilterChange( "zone", e.target.value)}
           >
             <option value="">All zones</option>
             <option value="north">North</option>
@@ -58,7 +58,7 @@ export function Filter({handleFilterChange}) {
           <select
             id="status-select"
             className="block w-full rounded-md border-slate-300 bg-white py-2 text-sm text-slate-700 focus:border-slate-500 focus:ring-slate-500"
-            onChange={(e) => handleFilterChange({status: e.target.value})}
+            onChange={(e) => handleFilterChange( "status", e.target.value)}
           >
             <option value="">All statuses</option>
             <option value="open">Open</option>
@@ -73,11 +73,9 @@ export function Filter({handleFilterChange}) {
           <select
             id="sort-select"
             className="block w-full rounded-md border-slate-300 bg-white py-2 text-sm text-slate-700 focus:border-slate-500 focus:ring-slate-500"
-            onChange={(e) => handleFilterChange({sort: e.target.value})}
+            onChange={(e) => handleFilterChange( "sort", e.target.value)}
           >
             <option value="">Oldest opening first</option>
-            <option value="newest">Newest opening first</option>
-            <option value="estimate-high">Estimate (highest first)</option>
             <option value="priority">Priority</option>
           </select>
         </div>

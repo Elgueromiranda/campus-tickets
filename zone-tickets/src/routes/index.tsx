@@ -4,7 +4,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Filter } from './filter'
 import { WorkloadSection } from './workload'
 import { TicketsSection } from './tickets'
-import { SourceTextModule } from 'vm'
+// import { sourceMapsEnabled } from 'process'
+// import { SourceTextModule } from 'vm'
 
 export interface CsvRowData {
   [key: string]: string | undefined
@@ -29,11 +30,11 @@ export const Priority = {
 const parsePriority = (priorityStr: string): number => {
   switch (priorityStr.trim().toLowerCase()) {
     case 'high':
-      return Priority.HIGH   // 1
+      return Priority.HIGH  
     case 'normal':
-      return Priority.NORMAL   // 1
+      return Priority.NORMAL  
     case 'low':
-      return Priority.LOW    // 3
+      return Priority.LOW    
     default:
       return Priority.LOW    // Fallback if missing or unexpected
   }
@@ -72,16 +73,15 @@ function HomePage() {
   const MAX_ROWS = 10000
 
 
-    const handleFilterChange = (patch: React.FormEvent<HTMLFormElement>):void => {
-    setFilter((prev) => {
-    const next = { ...prev, ...patch };
-    return next;
-  });
-
+    const handleFilterChange = (key: string, value:string):void => {
+    setFilter((prev) => ({
+        ...prev,
+          [key]: value
+      }));
     if (filter.hasOwnProperty("reset") || (filter.search === '' && filter.zone === 'all' && filter.status === 'all' && filter.sort === 'oldest')) {
-      setFilteredRecords(csvRecords.filter(record => record.openedOn)
-    .sort((a, b) => new Date(a.openedOn).getTime() - new Date(b.openedOn).getTime()));
+      setFilteredRecords(csvRecords);
     } else {
+      console.log(filter)
       switch (filter.zone) {
         case "north":
               setFilteredRecords(filteredRecords?.filter(record => record.zone === "north"))
@@ -111,6 +111,7 @@ function HomePage() {
       switch (filter.sort) {
         case 'priority':
           setFilteredRecords([...filteredRecords].sort((a, b) => a.priority - b.priority))
+          console.log(filteredRecords)
           break
         default:
       }
@@ -180,18 +181,17 @@ function HomePage() {
             record.estimated_hours || '',
             record.summary || '',
           ]),
-        )
-        //"North", "Central", "South"
+        ).filter((ticket) => Boolean(ticket.openedOn))
+         .sort((a, b) => a.openedOn.localeCompare(b.openedOn));
 
         setRejectedCount(rejectedRows)
         setIsTruncated(truncatedFlag)
         setCsvRecords(mappedTickets)
-        setFilteredRecords(csvRecords);
+        setFilteredRecords(mappedTickets)
         setIsProcessing(false)
         setStatusMessage(
           `Loaded ${file.name}: ${records.length.toLocaleString()} accepted, ${rejectedRows.toLocaleString()} rejected.`,
         )
-        console.log('Mapped TicketRow data received:', mappedTickets)
         console.log(`Ingested ${records.length} rows.`)
       },
       error: function (error: Error) {
