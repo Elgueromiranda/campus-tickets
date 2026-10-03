@@ -39,7 +39,10 @@ const parsePriority = (priorityStr: string): number => {
       return Priority.LOW    // Fallback if missing or unexpected
   }
 }
-
+const stripHtml = (html: string): string => {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return doc.body.textContent || '';
+};
 const mapTicketRows = (rows: string[][]): TicketRow[] =>
   rows.map((row) => ({
     ticketId: row[0] || '',
@@ -49,7 +52,7 @@ const mapTicketRows = (rows: string[][]): TicketRow[] =>
     openedOn: row[4] || '',
     closeOn: row[5] || '',
     estimatedHours: row[6] || '',
-    summary: row[7] || '',
+    summary: stripHtml(row[7] || ''),
   }))
 
 export const Route = createFileRoute('/')({
