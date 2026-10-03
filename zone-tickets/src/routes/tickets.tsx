@@ -1,6 +1,11 @@
 import { usePagination, Pagination } from './pagination';
+import type { TicketRow } from './index'; 
+interface TicketTableProps {
+  records: TicketRow[]; // 👈 This tells TS exactly what records contains
+}
 
-export function TicketsSection({ records }) {
+
+export function TicketsSection({ records }: TicketTableProps) {
   const { currentPage, totalPages, currentItems, startIndex, goToPage } = usePagination(records, 50);
   return (
     <section className="space-y-3 pt-2">

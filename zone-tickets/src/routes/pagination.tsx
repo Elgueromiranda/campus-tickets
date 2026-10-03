@@ -1,6 +1,13 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 
-export function Pagination({ currentPage, totalPages, itemsPerPage = 50, onPageChange }) {
+interface PaginationProps {
+  currentPage: number
+  totalPages: number
+  itemsPerPage?: number
+  onPageChange: (page: number) => void
+}
+
+export function Pagination({ currentPage, totalPages, itemsPerPage = 50, onPageChange } : PaginationProps) {
   const isFirstPage = currentPage <= 1;
   const isLastPage = currentPage >= totalPages;
 
@@ -40,8 +47,7 @@ export function Pagination({ currentPage, totalPages, itemsPerPage = 50, onPageC
   );
 }
 
-// Custom Hook
-export function usePagination(items = [], itemsPerPage = 50) {
+export function usePagination<T>(items: T[] = [], itemsPerPage = 50) {
   const [currentPage, setCurrentPage] = useState(1);
 
   // Compute page count dynamically based on the incoming items array
@@ -54,7 +60,7 @@ export function usePagination(items = [], itemsPerPage = 50) {
   const startIndex = (validPage - 1) * itemsPerPage;
   const currentItems = items.slice(startIndex, startIndex + itemsPerPage);
 
-  const goToPage = (page) => {
+  const goToPage = (page: number) => {
     const targetPage = Math.max(1, Math.min(page, totalPages));
     setCurrentPage(targetPage);
   };

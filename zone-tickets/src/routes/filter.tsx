@@ -1,4 +1,4 @@
-export function Filter({handleFilterChange}) {
+export function Filter({ handleFilterChange }: { handleFilterChange: (key: string,value:string) => void }) {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
