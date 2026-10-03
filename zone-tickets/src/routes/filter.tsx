@@ -28,8 +28,7 @@ export function Filter({handleFilterChange}) {
               type="text"
               placeholder="e.g. inspection"
               className="block w-full rounded-md border-slate-300 bg-white py-2 pl-9 text-sm placeholder-slate-400 focus:border-slate-500 focus:ring-slate-500"
-              onChange={(e) => handleFilterChange({search: e.target.value})}
-
+              onChange={(e) => handleFilterChange('search', e.target.value)}
             />
           </div>
         </div>

@@ -101,6 +101,23 @@ let result = [...csvRecords];
     result = result.filter(record => !!record.closeOn);
   }
 
+  if (updatedFilter.search && updatedFilter.search.trim().length > 0) {
+  const query = updatedFilter.search.trim();
+  const queryUpper = query.toUpperCase();
+  const queryLower = query.toLowerCase();
+
+  let matches = result.filter(item => 
+    item.ticketId && item.ticketId.toUpperCase().includes(queryUpper)
+  );
+
+  if (matches.length === 0) {
+    matches = result.filter(item => 
+      item.summary && item.summary.toLowerCase().includes(queryLower)
+    );
+  }
+
+  result = matches;
+}
   if (updatedFilter.sort === "priority") {
     result.sort((a, b) => a.priority - b.priority);
   }

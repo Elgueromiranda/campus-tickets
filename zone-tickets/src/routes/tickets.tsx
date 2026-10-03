@@ -6,7 +6,7 @@ export function TicketsSection({ records }) {
     <section className="space-y-3 pt-2">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold text-slate-900">Matching tickets</h2>
-        <span className="text-xs text-slate-600 tabular-nums sm:text-sm">1-{totalPages} of {records.length} records</span>
+        <span className="text-xs text-slate-600 tabular-nums sm:text-sm">{currentPage}-{totalPages} of {records.length} records</span>
       </div>
       <p className="text-xs text-slate-500">
         Source values. Unknown estimates stay unknown; closed-ticket hours do not enter open-workload totals.
@@ -40,16 +40,16 @@ export function TicketsSection({ records }) {
       {record.category}
     </td>
     <td className="px-3 py-3 text-slate-700">
-      {record.priority}
+      {PRIORITY_MAP[record.priority] ?? record.priority}
     </td>
     <td className="px-3 py-3 tabular-nums text-slate-600">
       {record.openedOn}
     </td>
     <td className="px-3 py-3 font-semibold text-[#185387]">
-      {record.closeOn ? 'Closed' : 'Open'}
+      {record.closeOn ? record.closeOn : 'Open'}
     </td>
     <td className="px-3 py-3 tabular-nums text-slate-700">
-      {index + 1}
+      {record.estimatedHours?.trim() ? record.estimatedHours : 'Unknown'}
     </td>
     <td className="px-3 py-3 text-slate-700">
       {record.summary}
@@ -70,3 +70,10 @@ export function TicketsSection({ records }) {
     </section>
   )
 }
+
+
+const PRIORITY_MAP: Record<number, string> = {
+  1: 'High',
+  2: 'Normal',
+  3: 'Low',
+};

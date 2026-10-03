@@ -57,9 +57,11 @@ switch (filter) {
     row1.matching = north.length;
     row1.open = north.filter(record => !record.closeOn).length;
     row1.overdue = north.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
+
     row2.matching = central.length;
     row2.open = central.filter(record => !record.closeOn).length;
     row2.overdue = central.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
+    
     row3.matching = south.length;
     row3.open = south.filter(record => !record.closeOn).length;
     row3.overdue = south.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;

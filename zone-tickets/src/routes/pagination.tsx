@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 
 export function Pagination({ currentPage, totalPages, itemsPerPage = 50, onPageChange }) {
   const isFirstPage = currentPage <= 1;
@@ -26,7 +26,8 @@ export function Pagination({ currentPage, totalPages, itemsPerPage = 50, onPageC
       <button
         type="button"
         disabled={isLastPage}
-        onClick={() => onPageChange(currentPage + 1)}
+        onClick={() => {
+  onPageChange(currentPage + 1)}}
         className={
           isLastPage
             ? "cursor-not-allowed rounded border border-slate-200 bg-white px-3 py-1.5 text-xs font-normal text-slate-400 sm:text-sm"
