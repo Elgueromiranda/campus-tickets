@@ -37,8 +37,48 @@ export interface Metrics {
 }
 
 // 1. Parser & Validator
+const normalizeKey = (value: string) =>
+  value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+const getField = (row: Record<string, string | undefined>, field: string) => {
+  const normalizedField = normalizeKey(field);
+  const matchingKey = Object.keys(row).find((key) => normalizeKey(key) === normalizedField);
+  return matchingKey ? row[matchingKey] : undefined;
+};
+
+const parseIsoDate = (value: string | undefined) => {
+  const text = value?.trim();
+  if (!text || !/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    return null;
+  }
+
+  const date = new Date(`${text}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  const [year, month, day] = text.split('-').map(Number);
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+};
+
+const allowedZones = new Set(['North', 'Central', 'South']);
+const allowedCategories = new Set(['Access', 'Comfort', 'Technology']);
+const priorityLookup: Record<string, number> = {
+  high: 1,
+  normal: 2,
+  low: 3,
+};
+
 export function parseAndValidateCSV(csvString: string) {
-  const parsed = Papa.parse<RawTicket>(csvString, {
+  const parsed = Papa.parse<Record<string, string | undefined>>(csvString, {
     header: true,
     skipEmptyLines: true,
   });
@@ -49,10 +89,12 @@ export function parseAndValidateCSV(csvString: string) {
 
   parsed.data.forEach((row, index) => {
     const rowNumber = index + 2;
-    const ticketId = row.ticketId?.trim();
+    const rawRow = Object.fromEntries(
+      Object.entries(row).map(([key, value]) => [normalizeKey(key), value])
+    );
 
-    // ID Format Validation (T-XXXXX)
-    if (!ticketId || !/^T-\d+$/.test(ticketId)) {
+    const ticketId = (rawRow.ticketid ?? '').toString().trim();
+    if (!/^T-\d+$/.test(ticketId)) {
       rejectedRecords.push({
         rowNumber,
         id: ticketId || 'N/A',
@@ -61,7 +103,93 @@ export function parseAndValidateCSV(csvString: string) {
       return;
     }
 
-    // Keep First Duplicate Rule
+    const zone = (rawRow.zone ?? '').toString().trim();
+    if (!allowedZones.has(zone)) {
+      rejectedRecords.push({
+        rowNumber,
+        id: ticketId,
+        reason: 'Invalid zone value',
+      });
+      return;
+    }
+
+    const category = (rawRow.category ?? '').toString().trim();
+    if (!allowedCategories.has(category)) {
+      rejectedRecords.push({
+        rowNumber,
+        id: ticketId,
+        reason: 'Invalid category value',
+      });
+      return;
+    }
+
+    const priorityText = (rawRow.priority ?? '').toString().trim();
+    const priority = priorityLookup[priorityText.toLowerCase()];
+    if (priority === undefined) {
+      rejectedRecords.push({
+        rowNumber,
+        id: ticketId,
+        reason: 'Invalid priority value',
+      });
+      return;
+    }
+
+    const openedOnRaw = (rawRow.openedon ?? '').toString().trim();
+    const openedDate = parseIsoDate(openedOnRaw);
+    if (!openedDate) {
+      rejectedRecords.push({
+        rowNumber,
+        id: ticketId,
+        reason: 'Invalid openedOn date',
+      });
+      return;
+    }
+
+    const closeOnRaw = (rawRow.closedon ?? '').toString().trim();
+    const closeDate = closeOnRaw ? parseIsoDate(closeOnRaw) : null;
+    if (closeOnRaw && !closeDate) {
+      rejectedRecords.push({
+        rowNumber,
+        id: ticketId,
+        reason: 'Invalid closeOn date',
+      });
+      return;
+    }
+
+    if (closeDate && closeDate < openedDate) {
+      rejectedRecords.push({
+        rowNumber,
+        id: ticketId,
+        reason: 'Close date precedes open date',
+      });
+      return;
+    }
+
+    const rawHours = (rawRow.estimatedhours ?? '').toString().trim();
+    let estimatedHours: number | null = null;
+    if (rawHours !== '') {
+      if (!/^(?:\d+|\d+\.\d+)$/.test(rawHours)) {
+        rejectedRecords.push({
+          rowNumber,
+          id: ticketId,
+          reason: 'Invalid estimatedHours format',
+        });
+        return;
+      }
+
+      const parsedHours = Number(rawHours);
+      if (!Number.isFinite(parsedHours) || parsedHours < 0 || parsedHours > 80) {
+        rejectedRecords.push({
+          rowNumber,
+          id: ticketId,
+          reason: 'Estimated hours out of range',
+        });
+        return;
+      }
+
+      estimatedHours = parsedHours;
+    }
+
     if (seenIds.has(ticketId)) {
       rejectedRecords.push({
         rowNumber,
@@ -71,26 +199,17 @@ export function parseAndValidateCSV(csvString: string) {
       return;
     }
 
-    // Distinguish Zero from Blank
-    const rawHours = row.estimatedHours?.toString().trim();
-    let estimatedHours: number | null = null;
-    if (rawHours !== undefined && rawHours !== '') {
-      const parsedNum = Number(rawHours);
-      if (!isNaN(parsedNum) && parsedNum >= 0) {
-        estimatedHours = parsedNum;
-      }
-    }
-
     seenIds.add(ticketId);
+
     validRecords.push({
       ticketId,
-      zone: row.zone?.trim() || 'Unknown',
-      category: row.category?.trim() || 'General',
-      priority: Number(row.priority) || 3,
-      openedOn: row.openedOn?.trim() || '',
-      closeOn: row.closeOn?.trim() ? row.closeOn.trim() : null,
+      zone,
+      category,
+      priority,
+      openedOn: openedDate.toISOString().slice(0, 10),
+      closeOn: closeDate ? closeDate.toISOString().slice(0, 10) : null,
       estimatedHours,
-      summary: row.summary || '',
+      summary: String(rawRow.summary ?? '').trim(),
     });
   });
 
