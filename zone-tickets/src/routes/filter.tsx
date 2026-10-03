@@ -1,4 +1,3 @@
-
 export function Filter({handleFilterChange}) {
   return (
     <section className="space-y-3">
@@ -82,19 +81,6 @@ export function Filter({handleFilterChange}) {
       </div>
        <div>
        </div>
-          {/*   <ul>
-        records.map((record) => (
-          <tr key={record.ticket_id}>
-         <td className="ticket_id">{record.ticket_id}</td>
-         <td className="zone">{record.zone}</td>
-         <td className="category">{record.category}</td>
-         <td className="priority">{record.priority}</td>
-         <td className="openedOn">{record.openedOn}</td>
-         <td className="closeOn">{record.closeOn}</td>
-         <td className="estimatedHours">{record.estimatedHours}</td>
-         <td className="summary">{record.summary}</td>
-          </tr>
-      </ul>*/}
     </section>
   )
 }

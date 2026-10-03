@@ -1,9 +1,3 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/workload')({
-  component: WorkloadPage,
-})
-
 export function WorkloadSection({records, filter}) {
   const open = records.filter(record => !record.closeOn);
 
@@ -18,9 +12,9 @@ export function WorkloadSection({records, filter}) {
     estimatedHours += parseFloat(obj.estimatedHours) || 0;
   }
 
-  const north = records.filter(record => record.zone === "north")
-  const central = records.filter(record => record.zone === "central")
-  const south = records.filter(record => record.zone === "south")
+  const north = open.filter(record => record.zone === "north")
+  const central = open.filter(record => record.zone === "central")
+  const south = open.filter(record => record.zone === "south")
   console.log(north)
   console.log(central)
   console.log(south)
@@ -35,7 +29,7 @@ export function WorkloadSection({records, filter}) {
 let row1 = { ...defaultRow };
 let row2 = { ...defaultRow };
 let row3 = { ...defaultRow };
-const rowDate = new Date("2026-03-18");
+const rowDate = new Date("2026-03-19");
 
 switch (filter) {
   case 'north':
@@ -43,44 +37,48 @@ switch (filter) {
     row1.open = north.filter(record => !record.closeOn).length;
     row1.overdue = north.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
     row1.known = north.filter(record => record.estimatedHours).length;
-    row1.estimate = `${row1.open} of ${row1.open} open tickets estimated; ${row1.open} unknown.`;
+    row1.estimate = `${north.filter(record => !record.closeOn && record.estimatedHours).length} of ${row1.open} open tickets estimated; ${row1.open} unknown.`;
     break;
   case 'central':
     row2.matching = central.length;
     row2.open = central.filter(record => !record.closeOn).length;
     row2.overdue = central.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
     row2.known = central.filter(record => record.estimatedHours).length;
-    row2.estimate =  `${row1.open} of ${row2.open} open tickets estimated; ${row1.open} unknown.`
+    row2.estimate =  `${central.filter(record => !record.closeOn && record.estimatedHours).length} of ${row2.open} open tickets estimated; ${row1.open} unknown.`
     break;
   case 'south':
     row3.matching = south.length;
     row3.open = south.filter(record => !record.closeOn).length;
     row3.overdue = south.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
     row3.known = south.filter(record => record.estimatedHours).length;
-    row3.estimate = `${row1.open} of ${row3.open} open tickets estimated; ${row1.open} unknown.`
+    row3.estimate = `${south.filter(record => !record.closeOn && record.estimatedHours).length} of ${row3.open} open tickets estimated; ${row1.open} unknown.`
     break;
   default:
     row1.matching = north.length;
     row1.open = north.filter(record => !record.closeOn).length;
     row1.overdue = north.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
-    row1.estimate = `${row1.open} of ${row1.open} open tickets estimated; ${row1.open} unknown.`;
     row2.matching = central.length;
     row2.open = central.filter(record => !record.closeOn).length;
     row2.overdue = central.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
-    row2.estimate =  `${row1.open} of ${row2.open} open tickets estimated; ${row1.open} unknown.`
     row3.matching = south.length;
     row3.open = south.filter(record => !record.closeOn).length;
     row3.overdue = south.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
-    row3.estimate = `${row1.open} of ${row3.open} open tickets estimated; ${row1.open} unknown.`
 
 
     row1.known = north.filter(record => record.estimatedHours && !record.closeOn).reduce((sum, item) => sum + parseFloat(item.estimatedHours), 0)
     row2.known = central.filter(record => record.estimatedHours && !record.closeOn).reduce((sum, item) => sum + parseFloat(item.estimatedHours), 0)
     row3.known = south.filter(record => record.estimatedHours && !record.closeOn).reduce((sum, item) => sum + parseFloat(item.estimatedHours), 0)
+   
 
+     const getEstimate = (list, total) => {
+      const count = list.filter(record => !record.closeOn && record.estimatedHours).length;
+      return `${count} of ${total} open tickets estimated; ${total - count} unknown.`;
+    };
+    row1.estimate = getEstimate(north, row1.open);
+    row2.estimate = getEstimate(central, row2.open);
+    row3.estimate = getEstimate(south, row3.open);
 
 }
-
 
   return (
     <section className="space-y-4">
@@ -166,6 +164,3 @@ switch (filter) {
   )
 }
 
-function WorkloadPage() {
-  return <WorkloadSection />
-}
