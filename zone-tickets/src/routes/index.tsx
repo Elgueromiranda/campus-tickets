@@ -40,7 +40,7 @@ const parsePriority = (priorityStr: string): number => {
   }
 }
 
-const mapTicketRows = (rows: string[][]): TicketRow[] =>
+const mapTicketRows = (rows: string[][]): TicketRow[] =>  
   rows.map((row) => ({
     ticketId: row[0] || '',
     zone: row[1]?.toLowerCase() || '',
@@ -152,19 +152,34 @@ let result = [...csvRecords];
     const records: CsvRowData[] = []
     let truncatedFlag = false
     let rejectedRows = 0
-
+    const knownHeaders = [
+        "ticket_id",
+        "zone",
+        "category",
+        "priority",
+        "opened_on",
+        "closed_on",
+        "estimated_hours",
+        "summary"
+      ];
     Papa.parse<CsvRowData>(file, {
       encoding: 'UTF-8',
-      header: true,
-      skipEmptyLines: true,
+      header: false,
+      skipEmptyLines: 'greedy',
       step: function (results: Papa.ParseStepResult<CsvRowData>, parser: Papa.Parser) {
-        const row = results.data as CsvRowData
-        const isEmptyRow = Object.values(row).every((value) => value === undefined || value === '')
-
-        if (isEmptyRow) {
-          rejectedRows += 1
-          return
+        if (JSON.stringify(knownHeaders) === JSON.stringify(results.data)) {
+          return;
         }
+
+        if (results.data.length != 8) {
+          rejectedRows += 1
+           return;
+          return;
+        }
+
+        if (results.errors.length > 0) {}
+        const row = results.data as CsvRowData
+        console.log(row)
 
         if (records.length < MAX_ROWS) {
           records.push(row)

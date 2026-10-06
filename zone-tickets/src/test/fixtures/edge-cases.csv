@@ -1,4 +1,4 @@
-ticket_id,zone,category,priority,opened_on,closed_on,estimated_hours,summary
+﻿ticket_id,zone,category,priority,opened_on,closed_on,estimated_hours,summary
 T-00990,North,Access,High,2026-02-30,,1,Impossible date does not reserve this ID
 T-00990,North,Access,High,2026-03-01,,4,Valid row after invalid ID
 T-00991,South,Technology,Normal,2026-03-31,,0,"Monitor, ""A"" needs inspection
@@ -23,4 +23,4 @@ T-01007,North,Access,High,2026-03-01,,0
 X-01008,North,Access,High,2026-03-01,,1,Wrong ID format
  T-01009 , North , Comfort , Low , 2026-03-31 ,, 2.50 , Trim outside; preserve  inside 
 
- , , , , , , ,
+ , , , , , , , 
