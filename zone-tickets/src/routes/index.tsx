@@ -177,7 +177,10 @@ let result = [...csvRecords];
           return;
         }
 
-        if (results.errors.length > 0) {}
+        if (results.errors.length > 0) {
+          alert("Invalid csv. Invalid format.")
+          return;
+        }
         const row = results.data as CsvRowData
         console.log(row)
 
