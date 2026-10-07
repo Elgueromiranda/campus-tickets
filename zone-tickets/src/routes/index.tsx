@@ -40,6 +40,10 @@ const parsePriority = (priorityStr: string): number => {
   }
 }
 
+const hourValidation = (hours: string) => {
+  return hours
+}
+
 const mapTicketRows = (rows: string[][]): TicketRow[] =>  
   rows.map((row) => ({
     ticketId: row[0] || '',
@@ -48,7 +52,7 @@ const mapTicketRows = (rows: string[][]): TicketRow[] =>
     priority: parsePriority(row[3] || ''),
     openedOn: row[4] || '',
     closeOn: row[5] || '',
-    estimatedHours: row[6] || '',
+    estimatedHours: hourValidation(row[6]) || '',
     summary: row[7] || '',
   }))
 
@@ -171,10 +175,9 @@ let result = [...csvRecords];
           return;
         }
 
-        if (results.data.length != 8) {
+        if (Number(results.data.length) != 8) {
           rejectedRows += 1
            return;
-          return;
         }
 
         if (results.errors.length > 0) {
@@ -183,7 +186,6 @@ let result = [...csvRecords];
         }
         const row = results.data as CsvRowData
         console.log(row)
-
         if (records.length < MAX_ROWS) {
           records.push(row)
         } else {
