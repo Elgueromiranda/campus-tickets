@@ -4,6 +4,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Filter } from './filter'
 import { WorkloadSection } from './workload'
 import { TicketsSection } from './tickets'
+import { Temporal } from 'temporal-polyfill';
 // import { sourceMapsEnabled } from 'process'
 // import { SourceTextModule } from 'vm'
 
@@ -177,10 +178,19 @@ let result = [...csvRecords];
           return;
         }
         const row = results.data as CsvRowData
-
+        const regex = '/^T-\d{5}$/';
         if (records.length < MAX_ROWS) {
           if (records.length < 1 || !records.some(record => record[0] === row[0])) {
-            records.push(row)
+            if (regex.test(row[0])) {}
+          try {
+            Temporal.PlainDate.from(row[4], { overflow: 'reject' });
+          } catch {
+            rejectedRows += 1
+            return;
+          }
+          records.push(row)
+          } else {
+            rejectedRows += 1
           }
         } else {
           truncatedFlag = true
