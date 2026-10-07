@@ -8,7 +8,7 @@ import { TicketsSection } from './tickets'
 // import { SourceTextModule } from 'vm'
 
 export interface CsvRowData {
-  [key: string]: string | undefined
+  [key: string]: string | string
 }
 
 export interface TicketRow {
@@ -41,21 +41,14 @@ const parsePriority = (priorityStr: string): number => {
 }
 
 const hourValidation = (hours: string) => {
+  console.log(hours)
   return hours
 }
 
-const mapTicketRows = (rows: string[][]): TicketRow[] =>  
-  rows.map((row) => ({
-    ticketId: row[0] || '',
-    zone: row[1]?.toLowerCase() || '',
-    category: row[2] || '',
-    priority: parsePriority(row[3] || ''),
-    openedOn: row[4] || '',
-    closeOn: row[5] || '',
-    estimatedHours: hourValidation(row[6]) || '',
-    summary: row[7] || '',
-  }))
-
+const mapTicketRows = (rows: CsvRowData[]): TicketRow[] =>  {
+  console.log(rows)
+  
+}
 export const Route = createFileRoute('/')({
   component: HomePage,
 })
@@ -75,7 +68,6 @@ function HomePage() {
     sort: "oldest"
   });
   const MAX_ROWS = 10000
-
 
     const handleFilterChange = (key: string, value:string):void => {
      const updatedFilter = {
@@ -185,30 +177,24 @@ let result = [...csvRecords];
           return;
         }
         const row = results.data as CsvRowData
-        console.log(row)
+
         if (records.length < MAX_ROWS) {
-          records.push(row)
+          if (records.length < 1 || !records.some(record => record[0] === row[0])) {
+            records.push(row)
+          }
         } else {
           truncatedFlag = true
           parser.abort()
         }
       },
     complete: function () {
+        console.log(records)
         console.log('Raw parsed CSV rows before TicketRow mapping:', file)
         const mappedTickets: TicketRow[] = mapTicketRows(
-          records.map((record) => [
-            record.ticket_id || '',
-            record.zone || '',
-            record.category || '',
-            record.priority || '',
-            record.opened_on || '',
-            record.closed_on || '',
-            record.estimated_hours || '',
-            record.summary || '',
-          ]),
+          records
         ).filter((ticket) => Boolean(ticket.openedOn))
          .sort((a, b) => a.openedOn.localeCompare(b.openedOn));
-
+         console.log(mappedTickets)
         setRejectedCount(rejectedRows)
         setIsTruncated(truncatedFlag)
         setCsvRecords(mappedTickets)
