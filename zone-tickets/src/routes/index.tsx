@@ -5,12 +5,14 @@ import { Filter } from './filter'
 import { WorkloadSection } from './workload'
 import { TicketsSection } from './tickets'
 import { Temporal } from 'temporal-polyfill';
+import DOMPurify from 'dompurify';
 // import { sourceMapsEnabled } from 'process'
 // import { SourceTextModule } from 'vm'
 
 function isValidDate(date) {
   return date instanceof Date && !Number.isNaN(date.valueOf());
 }
+
 
 export interface CsvRowData {
   [key: string]: string | string
@@ -187,11 +189,12 @@ let result = [...csvRecords];
         }
         const row = results.data as CsvRowData
         const ticketRegex: RegExp = /^T-\d{5}$/;
-        const decimalRegex = /^-?\d+(\.\d)?$/;
+        const decimalRegex = /^(-?\d+(\.\d)?)?$/;
         const priority = ["High", "Normal", "Low"]
         const category = ["Access", "Technology", "Comfort"]
         const zone = ["North", "Central", "South"]
         const today = new Date("2026-04-01");
+        const csvInjValidation = /^\s*[=+\-@]/;
         if (records.length < MAX_ROWS) {
           if (records.length < 1 || !records.some(record => record[0] === row[0])) {
             if (!ticketRegex.test(row[0]) || 
@@ -203,6 +206,7 @@ let result = [...csvRecords];
               !category.includes(row[2]) ||
               !priority.includes(row[3]) ||
               new Date(row[4]) > today ||
+              csvInjValidation.test(row[7]) ||
               row[7].length === 0) {
                 rejectedRows += 1
                 return;
@@ -221,6 +225,7 @@ let result = [...csvRecords];
                 return;
               }              
            }
+          row[7] = DOMPurify.sanitize(row[7], { ALLOWED_TAGS: [] });
           records.push(row)
           } else {
             rejectedRows += 1
