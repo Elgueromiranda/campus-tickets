@@ -189,7 +189,7 @@ let result = [...csvRecords];
         const zone = ["North", "Central", "South"]
         if (records.length < MAX_ROWS) {
           if (records.length < 1 || !records.some(record => record[0] === row[0])) {
-            if (!ticketRegex.test(row[0]) || !Number.isFinite(Number(row[6])) || Number(row[6]) < 0 || Number(row[6]) > 80 || !decimalRegex.test(row[6]) || !zone.includes(row[1]) || !category.includes(row[2]) || !priority.includes(row[3])) {
+            if (!ticketRegex.test(row[0]) || !Number.isFinite(Number(row[6])) || Number(row[6]) < 0 || Number(row[6]) > 80 || !decimalRegex.test(row[6]) || !zone.includes(row[1]) || !category.includes(row[2]) || !priority.includes(row[3]) || row[7].length === 0) {
               rejectedRows += 1
               return;
             }
