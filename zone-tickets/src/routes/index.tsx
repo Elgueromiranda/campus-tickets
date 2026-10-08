@@ -192,7 +192,6 @@ let result = [...csvRecords];
         const category = ["Access", "Technology", "Comfort"]
         const zone = ["North", "Central", "South"]
         const today = new Date("2026-04-01");
-        const hasNewline = /[\r\n]/;
         if (records.length < MAX_ROWS) {
           if (records.length < 1 || !records.some(record => record[0] === row[0])) {
             if (!ticketRegex.test(row[0]) || 
@@ -204,8 +203,7 @@ let result = [...csvRecords];
               !category.includes(row[2]) ||
               !priority.includes(row[3]) ||
               new Date(row[4]) > today ||
-              row[7].length === 0 ||
-              hasNewline.test(row[7]) ) {
+              row[7].length === 0) {
                 rejectedRows += 1
                 return;
            }
