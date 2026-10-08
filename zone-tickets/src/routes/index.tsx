@@ -181,7 +181,7 @@ let result = [...csvRecords];
         const regex: RegExp = /^T-\d{5}$/;
         if (records.length < MAX_ROWS) {
           if (records.length < 1 || !records.some(record => record[0] === row[0])) {
-            if (!regex.test(row[0]) || !Number.isFinite(Number(row[6])) || !(Number(row[6]) < 81)) {
+            if (!regex.test(row[0]) || !Number.isFinite(Number(row[6])) || Number(row[6]) < 0 || Number(row[6]) > 80) {
               rejectedRows += 1
               return;
             }
