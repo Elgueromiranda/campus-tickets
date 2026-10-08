@@ -41,15 +41,19 @@ const parsePriority = (priorityStr: string): number => {
   }
 }
 
-const hourValidation = (hours: string): boolean => {
-    if (true) {}
-  return true
-}
 
-const mapTicketRows = (rows: CsvRowData[]): TicketRow[] =>  {
-  console.log(rows)
-  
-}
+const mapTicketRows = (rows: string[][]): TicketRow[] =>
+  rows.map((row) => ({
+    ticketId: row[0] || '',
+    zone: row[1]?.toLowerCase() || '',
+    category: row[2] || '',
+    priority: parsePriority(row[3] || ''),
+    openedOn: row[4] || '',
+    closeOn: row[5] || '',
+    estimatedHours: row[6] || '',
+    summary: row[7] || '',
+  }))
+
 export const Route = createFileRoute('/')({
   component: HomePage,
 })
@@ -178,10 +182,12 @@ let result = [...csvRecords];
           return;
         }
         const row = results.data as CsvRowData
-        const regex: RegExp = /^T-\d{5}$/;
+        const ticketRegex: RegExp = /^T-\d{5}$/;
+        const decimalRegex = /^-?\d+(\.\d)?$/;
+        const priority = ["High", "Normal", "Low"]
         if (records.length < MAX_ROWS) {
           if (records.length < 1 || !records.some(record => record[0] === row[0])) {
-            if (!regex.test(row[0]) || !Number.isFinite(Number(row[6])) || Number(row[6]) < 0 || Number(row[6]) > 80) {
+            if (!ticketRegex.test(row[0]) || !Number.isFinite(Number(row[6])) || Number(row[6]) < 0 || Number(row[6]) > 80 || !decimalRegex.test(row[6]) || !priority.includes(row[3])) {
               rejectedRows += 1
               return;
             }
@@ -204,7 +210,15 @@ let result = [...csvRecords];
         console.log(records)
         console.log('Raw parsed CSV rows before TicketRow mapping:', file)
         const mappedTickets: TicketRow[] = mapTicketRows(
-          records
+           records.map((record) => [
+            record.ticket_id || '',
+            record.zone || '',
+            record.category || '',
+            record.priority || '',
+            record.opened_on || '',
+            record.closed_on || '',
+            record.estimated_hours || '',
+            record.summary || ''])
         ).filter((ticket) => Boolean(ticket.openedOn))
          .sort((a, b) => a.openedOn.localeCompare(b.openedOn));
          console.log(mappedTickets)
