@@ -186,9 +186,10 @@ let result = [...csvRecords];
         const decimalRegex = /^-?\d+(\.\d)?$/;
         const priority = ["High", "Normal", "Low"]
         const category = ["Access", "Technology", "Comfort"]
+        const zone = ["North", "Central", "South"]
         if (records.length < MAX_ROWS) {
           if (records.length < 1 || !records.some(record => record[0] === row[0])) {
-            if (!ticketRegex.test(row[0]) || !Number.isFinite(Number(row[6])) || Number(row[6]) < 0 || Number(row[6]) > 80 || !decimalRegex.test(row[6]) || !category.includes(row[2]) || !priority.includes(row[3])) {
+            if (!ticketRegex.test(row[0]) || !Number.isFinite(Number(row[6])) || Number(row[6]) < 0 || Number(row[6]) > 80 || !decimalRegex.test(row[6]) || !zone.includes(row[1]) || !category.includes(row[2]) || !priority.includes(row[3])) {
               rejectedRows += 1
               return;
             }
@@ -203,6 +204,7 @@ let result = [...csvRecords];
             rejectedRows += 1
           }
         } else {
+          rejectedRows += 1
           truncatedFlag = true
           parser.abort()
         }
