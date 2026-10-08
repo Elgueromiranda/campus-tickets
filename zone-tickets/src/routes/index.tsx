@@ -41,9 +41,9 @@ const parsePriority = (priorityStr: string): number => {
   }
 }
 
-const hourValidation = (hours: string) => {
-  console.log(hours)
-  return hours
+const hourValidation = (hours: string): boolean => {
+    if (true) {}
+  return true
 }
 
 const mapTicketRows = (rows: CsvRowData[]): TicketRow[] =>  {
@@ -178,10 +178,13 @@ let result = [...csvRecords];
           return;
         }
         const row = results.data as CsvRowData
-        const regex = '/^T-\d{5}$/';
+        const regex: RegExp = /^T-\d{5}$/;
         if (records.length < MAX_ROWS) {
           if (records.length < 1 || !records.some(record => record[0] === row[0])) {
-            if (regex.test(row[0])) {}
+            if (!regex.test(row[0]) || !Number.isFinite(Number(row[6])) || !(Number(row[6]) < 81)) {
+              rejectedRows += 1
+              return;
+            }
           try {
             Temporal.PlainDate.from(row[4], { overflow: 'reject' });
           } catch {
