@@ -13,11 +13,6 @@ function isValidDate(date) {
   return date instanceof Date && !Number.isNaN(date.valueOf());
 }
 
-
-export interface CsvRowData {
-  [key: string]: string | string
-}
-
 export interface TicketRow {
   ticketId: string
   zone: string
@@ -156,7 +151,7 @@ let result = [...csvRecords];
     setFile(file)
     setIsProcessing(true)
 
-    const records: CsvRowData[] = []
+    const records: string[][] = []
     let truncatedFlag = false
     let rejectedRows = 0
     const knownHeaders = [
@@ -169,11 +164,11 @@ let result = [...csvRecords];
         "estimated_hours",
         "summary"
       ];
-    Papa.parse<CsvRowData>(file, {
+    Papa.parse<string[]>(file, {
       encoding: 'UTF-8',
       header: false,
       skipEmptyLines: 'greedy',
-      step: function (results: Papa.ParseStepResult<CsvRowData>, parser: Papa.Parser) {
+      step: function (results: Papa.ParseStepResult<string[]>, parser: Papa.Parser) {
         if (JSON.stringify(knownHeaders) === JSON.stringify(results.data)) {
           return;
         }
@@ -187,7 +182,7 @@ let result = [...csvRecords];
           alert("Invalid csv. Invalid format.")
           return;
         }
-        const row = results.data as CsvRowData
+        const row = results.data as string[]
         const ticketRegex: RegExp = /^T-\d{5}$/;
         const decimalRegex = /^(-?\d+(\.\d)?)?$/;
         const priority = ["High", "Normal", "Low"]
@@ -238,19 +233,9 @@ let result = [...csvRecords];
       },
     complete: function () {
         console.log(records)
-        console.log('Raw parsed CSV rows before TicketRow mapping:', file)
-        const mappedTickets: TicketRow[] = mapTicketRows(
-           records.map((record) => [
-            record.ticket_id || '',
-            record.zone || '',
-            record.category || '',
-            record.priority || '',
-            record.opened_on || '',
-            record.closed_on || '',
-            record.estimated_hours || '',
-            record.summary || ''])
-        ).filter((ticket) => Boolean(ticket.openedOn))
-         .sort((a, b) => a.openedOn.localeCompare(b.openedOn));
+        const mappedTickets: TicketRow[] = mapTicketRows(records)
+        .filter((ticket) => Boolean(ticket.openedOn))
+        .sort((a, b) => a.openedOn.localeCompare(b.openedOn));
          console.log(mappedTickets)
         setRejectedCount(rejectedRows)
         setIsTruncated(truncatedFlag)
