@@ -21,13 +21,24 @@ class Api::V1::TicketsController < ApplicationController
       return render_error("Invalid file type.", :unsupported_media_type)
     end
 
-    @csv_data = CSV.read(params[:file], headers: true)
+    row_count = 0
+    MAX_ROWS = 1000
 
-    unless @csv_data.headers == EXPECTED_HEADERS
-    raise "Invalid or missing headers. Expected #{EXPECTED_HEADERS}, got #{@csv_data.headers}"
+    CSV.open(params[:file].path, headers: true) do |csv|
+     
+      unless csv.headers == EXPECTED_HEADERS
+        raise "Invalid or missing headers. Expected #{EXPECTED_HEADERS}, got #{csv.headers}"
+      end
+
+      csv.each do |row|
+        row_count += 1
+        
+        if row_count <= MAX_ROWS
+
+        end
+
+      end
     end
-
-
     render json: @csv_data  
   end
 
