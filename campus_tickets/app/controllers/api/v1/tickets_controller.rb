@@ -1,18 +1,32 @@
 require "csv"
 class Api::V1::TicketsController < ApplicationController
   EXPECTED_HEADERS = ["ticket_id", "zone", "category", "priority", "opened_on", "closed_on", "estimated_hours", "summary"].freeze
-  
+  ALLOWED_CONTENT_TYPES = ['text/csv'].freeze
+
   def initialize
     @csv_data = [] 
   end
+
   def index
-    data_file = params[:path] || "campus-tickets.csv"
-    file_path = Rails.root.join("db", data_file)
-    @csv_data = CSV.read(file_path, headers: true)
-      Rails.logger.info "SESSION ID: #{session.id}"
+    if params[:file].blank?
+      params[:file] = ActionDispatch::Http::UploadedFile.new(
+                      tempfile: File.new(Rails.root.join("db", "campus-tickets.csv")),
+                      filename: "campus-tickets.csv",
+                      type: "text/csv")
+    end
+
+    return render_error("File too large", :payload_too_large) if params[:file].size >  5.megabytes
+
+    unless ALLOWED_CONTENT_TYPES.include?(Marcel::MimeType.for(params[:file].tempfile, name: params[:file].original_filename))
+      return render_error("Invalid file type.", :unsupported_media_type)
+    end
+
+    @csv_data = CSV.read(params[:file], headers: true)
+
     unless @csv_data.headers == EXPECTED_HEADERS
     raise "Invalid or missing headers. Expected #{EXPECTED_HEADERS}, got #{@csv_data.headers}"
     end
+
 
     render json: @csv_data  
   end
@@ -44,5 +58,12 @@ class Api::V1::TicketsController < ApplicationController
     
   end
 
+  private
+   def render_error(message, status)
+        render json: { error: message }, status: status
+      end
 
+  def invalid_csv
+    render json: { error: "File is not a valid CSV" }, status: :unprocessable_entity
+  end
 end

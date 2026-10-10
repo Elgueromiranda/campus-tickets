@@ -136,14 +136,14 @@ let result = [...csvRecords];
 
     const file = fileList[0]
 
-    if (!file.name.endsWith('.csv')) {
-      alert('Please select a valid .csv file.')
-      event.target.value = ''
-      return
-    }
 
     if (file.size > 5242880) {
       alert(`File is too large. Maximum allowed size is 5 MiB.`)
+      event.target.value = ''
+      return
+    }
+    if (!file.name.endsWith('.csv')) {
+      alert('Please select a valid .csv file.')
       event.target.value = ''
       return
     }
