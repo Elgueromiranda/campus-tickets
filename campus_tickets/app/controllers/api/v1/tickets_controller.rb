@@ -5,6 +5,7 @@ class Api::V1::TicketsController < ApplicationController
 
   def initialize
     @csv_data = [] 
+    SANITIZER = Rails::HTML5::SafeListSanitizer.new
   end
 
   def index
@@ -21,20 +22,51 @@ class Api::V1::TicketsController < ApplicationController
       return render_error("Invalid file type.", :unsupported_media_type)
     end
 
+    records = []
     row_count = 0
+    invalid_row_count = 0
     MAX_ROWS = 1000
-
+    priority = ["High", "Normal", "Low"]
+    category = ["Access", "Technology", "Comfort"]
+    zone = ["North", "Central", "South"]
+    today = Date.new(2026, 4, 1)
+    CSV_INJ_VALIDATION = /\A[\u0000-\u001F\s]*[=+\-@]/
     CSV.open(params[:file].path, headers: true) do |csv|
      
       unless csv.headers == EXPECTED_HEADERS
         raise "Invalid or missing headers. Expected #{EXPECTED_HEADERS}, got #{csv.headers}"
       end
+    TICKET_REGEX = /^T-\d{5}$/
 
       csv.each do |row|
         row_count += 1
-        
+       
         if row_count <= MAX_ROWS
+          next invalid_row_count += 1 unless row[0].match?(TICKET_REGEX)
+          if row[6].nil?
+          else
+            next invalid_row_count += 1 unless row[6].match?(/\A-?\d+(\.\d)?\z/)
+            hours = float(row[6])
+            next invalid_row_count += 1 unless row[6] > 0 && row[6] <= 80
+            next invalid_row_count += 1 unless zone.include?(row[1])
+            next invalid_row_count += 1 unless category.include?(row[2])
+            next invalid_row_count += 1 unless priority.include?(row[3])
+            begin
+              parsed_date = Date.parse(row[4])
+              next invalid_row_count += 1 if parsed_date > today
+            rescue ArgumentError
+              invalid_row_count += 1
+              next
+            end
+            next invalid_row_count += 1 if row[7].empty?
+            next invalid_row_count += 1 if row[7].match?(CSV_INJ_VALIDATION)
+            row[7] = SANITIZER.sanitize(row[7])
+            records << row
+          end
 
+
+        else
+         invalid_row_count += 1 
         end
 
       end
