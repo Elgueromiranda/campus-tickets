@@ -14,7 +14,7 @@ class Api::V1::TicketsController < ApplicationController
   def index
     if params[:file].blank?
       params[:file] = ActionDispatch::Http::UploadedFile.new(
-                      tempfile: File.new(Rails.root.join("db", "campus-tickets.csv")),
+                      tempfile: File.new(Rails.root.join("db", "edge-cases.csv")),
                       filename: "campus-tickets.csv",
                       type: "text/csv")
     end
@@ -39,7 +39,7 @@ class Api::V1::TicketsController < ApplicationController
         raise "Invalid or missing headers. Expected #{EXPECTED_HEADERS}, got #{csv.headers}"
       end
 
-    CSV.foreach(params[:file].path, headers: true) do |row|
+    CSV.foreach(params[:file].path, headers: true ,skip_blanks: true,skip_lines: /^(?:,\s*)+$/) do |row|
         row_count += 1
        
         if row_count <= MAX_ROWS
@@ -59,14 +59,18 @@ class Api::V1::TicketsController < ApplicationController
               invalid_row_count += 1
               next
             end
-            next invalid_row_count += 1 if row[7].empty?
+            next invalid_row_count += 1 if row[7].blank?
             next invalid_row_count += 1 if row[7].match?(CSV_INJ_VALIDATION)
             row[7] = SANITIZER.sanitize(row[7])
-            records << row.to_h
+            if records.empty? || records.none? { |hash| hash["ticket_id"] == row[0] }
+              records << row.to_h
+            else
+              invalid_row_count += 1
+            end
           else
             next invalid_row_count += 1 unless row[6].match?(/\A-?\d+(\.\d)?\z/)
             hours = Float(row[6])
-            next invalid_row_count += 1 if hours < 0 && hours < 80
+            next invalid_row_count += 1 if hours < 0 || hours > 80
             next invalid_row_count += 1 unless zone.include?(row[1])
             next invalid_row_count += 1 unless category.include?(row[2])
             next invalid_row_count += 1 unless priority.include?(row[3])
@@ -81,16 +85,23 @@ class Api::V1::TicketsController < ApplicationController
               invalid_row_count += 1
               next
             end
-            next invalid_row_count += 1 if row[7].empty?
+            next invalid_row_count += 1 if row[7].blank?
             next invalid_row_count += 1 if row[7].match?(CSV_INJ_VALIDATION)
             row[7] = SANITIZER.sanitize(row[7])
-            records << row.to_h
+            if records.empty? || records.none? { |hash| hash["ticket_id"] == row[0] }
+              records << row.to_h
+            else
+              invalid_row_count += 1
+            end
           end
 
 
         else
          invalid_row_count += 1 
         end
+    end
+    records.each do |record|
+        TicketStore.add(record)
     end
     render json: records  
   end
