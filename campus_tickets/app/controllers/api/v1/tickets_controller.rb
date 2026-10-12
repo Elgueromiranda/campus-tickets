@@ -171,8 +171,8 @@ class Api::V1::TicketsController < ApplicationController
       TicketStore.add(record)
     end
 
-    TicketStore.accepted(row_count - errors.length)
-    TicketStore.accepted(errors.length)
+    TicketStore.accepted = row_count - errors.length
+    TicketStore.refused = errors.length
     TicketStore.sort
 
     if records.any?
@@ -182,6 +182,62 @@ class Api::V1::TicketsController < ApplicationController
   end
 
   def summary
+      tickets = TicketStore.all.dup
+
+    zone = params[:zone]
+    status = params[:status]
+    # 1. Validate ZONE if present
+    if zone.present? && !VALID_ZONES.include?(zone)
+      return render json: { error: "Unknown zone" }, status: :bad_request
+    end
+
+    # 2. Validate STATUS if present
+    if status.present? && !VALID_STATUSES.include?(status)
+      return render json: { error: "Unknown status" }, status: :bad_request
+    end
+
+    if params[:zone].present?
+      tickets = tickets.select { |t| t[:zone] == params[:zone] }
+    end
+
+    if params[:status].present?
+      tickets = tickets.select { |t| t[:status] == params[:status] }
+    end
+
+    if params[:search].present?
+      query = params[:search].strip
+      # Escapes user input so special regex chars don't crash the app
+      regex = /\b#{Regexp.escape(query)}\b/i
+      
+      tickets = tickets.select do |t|
+        summary = t[:summary]
+        summary.match?(regex)
+      end
+    end
+
+
+    reference_date = Date.parse("2026-04-01")
+    overdue_cutoff = reference_date - 14
+
+    matching = tickets.length
+
+    open_tickets = tickets.select do |t|
+      t[:closed_on].blank?
+    end
+
+     overdue_tickets = open_tickets.select do |t|
+        t[:opened_on].to_date > overdue_cutoff
+      end
+
+    open_hours = open_tickets.select { |t| t[:estimated_hours] }
+    estimated_hours = estimated_tickets.sum do |t|
+      t[:estimated_hours].to_f
+    end
+
+  north_records = records.select { |t| t[:zone] == "North" }
+  central_records = records.select { |t| t[:zone] == "Central" }
+  south_records = records.select { |t| t[:zone] == "South" }
+
   end
   
 
@@ -220,6 +276,17 @@ class Api::V1::TicketsController < ApplicationController
 
     if params[:status].present?
       tickets = tickets.select { |t| t[:status] == params[:status] }
+    end
+
+    if params[:search].present?
+      query = params[:search].to_s.strip
+      # Escapes user input so special regex chars don't crash the app
+      regex = /\b#{Regexp.escape(query)}\b/i
+      
+      tickets = tickets.select do |t|
+        summary = t[:summary] || t["summary"] || ""
+        summary.match?(regex)
+      end
     end
 
     if params[:sort]
