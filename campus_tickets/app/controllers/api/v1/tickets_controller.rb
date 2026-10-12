@@ -14,96 +14,165 @@ class Api::V1::TicketsController < ApplicationController
   def index
     if params[:file].blank?
       params[:file] = ActionDispatch::Http::UploadedFile.new(
-                      tempfile: File.new(Rails.root.join("db", "edge-cases.csv")),
-                      filename: "campus-tickets.csv",
-                      type: "text/csv")
+                    tempfile: File.new(Rails.root.join("db", "campus-tickets.csv")),
+                    filename: "campus-tickets.csv",
+                    type: "text/csv")
     end
 
-    return render_error("File too large", :payload_too_large) if params[:file].size >  5.megabytes
+    return render_error("File too large", :payload_too_large) if params[:file].size > 5.megabytes
 
     unless ALLOWED_CONTENT_TYPES.include?(Marcel::MimeType.for(params[:file].tempfile, name: params[:file].original_filename))
       return render_error("Invalid file type.", :unsupported_media_type)
     end
 
     records = []
+    errors = []
     row_count = 0
-    invalid_row_count = 0
     priority = ["High", "Normal", "Low"]
     category = ["Access", "Technology", "Comfort"]
     zone = ["North", "Central", "South"]
     today = Date.new(2026, 4, 1)
 
-    headers = CSV.open(params[:file].path, &:readline)
+    begin
+      headers = CSV.open(params[:file].path, &:readline)
+    rescue => e
+      headers = []
+    end
 
-      unless headers == EXPECTED_HEADERS
-        raise "Invalid or missing headers. Expected #{EXPECTED_HEADERS}, got #{csv.headers}"
-      end
+    unless headers == EXPECTED_HEADERS
+      errors << { ticket_id: nil, reason: "Invalid or missing headers. Expected #{EXPECTED_HEADERS}, got #{headers}" }
+    end
 
-    CSV.foreach(params[:file].path, headers: true ,skip_blanks: true,skip_lines: /^(?:,\s*)+$/) do |row|
-        row_count += 1
-       
-        if row_count <= MAX_ROWS
-          next invalid_row_count += 1 unless row[0].match?(TICKET_REGEX)
-          if row[6].nil?
-            next invalid_row_count += 1 unless zone.include?(row[1])
-            next invalid_row_count += 1 unless category.include?(row[2])
-            next invalid_row_count += 1 unless priority.include?(row[3])
-            begin
-              opened_date = Date.parse(row[4])
-              next invalid_row_count += 1 if opened_date > today
-              close_date = row[5]&.to_date rescue nil
-              if !close_date.nil? && opened_date > close_date
-                next (invalid_row_count += 1) if opened_date > close_date
-              end
-            rescue ArgumentError
-              invalid_row_count += 1
+    if errors.any?
+      return render json: { errors: errors }, status: :bad_request
+    end
+
+    CSV.foreach(params[:file].path, headers: true, skip_blanks: true, skip_lines: /^(?:,\s*)+$/) do |row|
+      row_count += 1
+      
+      if row_count <= MAX_ROWS
+        unless row[0].match?(TICKET_REGEX)
+          errors << { ticket_id: row[0], reason: "Invalid ticket ID format" }
+          next
+        end
+
+        if row[6].nil?
+          unless zone.include?(row[1])
+            errors << { ticket_id: row[0], reason: "Invalid zone: #{row[1]}" }
+            next
+          end
+          unless category.include?(row[2])
+            errors << { ticket_id: row[0], reason: "Invalid category: #{row[2]}" }
+            next
+          end
+          unless priority.include?(row[3])
+            errors << { ticket_id: row[0], reason: "Invalid priority: #{row[3]}" }
+            next
+          end
+          begin
+            opened_date = Date.parse(row[4])
+            if opened_date > today
+              errors << { ticket_id: row[0], reason: "Opened date cannot be in the future" }
               next
             end
-            next invalid_row_count += 1 if row[7].blank?
-            next invalid_row_count += 1 if row[7].match?(CSV_INJ_VALIDATION)
-            row[7] = SANITIZER.sanitize(row[7])
-            if records.empty? || records.none? { |hash| hash["ticket_id"] == row[0] }
-              records << row.to_h
-            else
-              invalid_row_count += 1
-            end
-          else
-            next invalid_row_count += 1 unless row[6].match?(/\A-?\d+(\.\d)?\z/)
-            hours = Float(row[6])
-            next invalid_row_count += 1 if hours < 0 || hours > 80
-            next invalid_row_count += 1 unless zone.include?(row[1])
-            next invalid_row_count += 1 unless category.include?(row[2])
-            next invalid_row_count += 1 unless priority.include?(row[3])
-            begin
-              opened_date = Date.parse(row[4])
-              next invalid_row_count += 1 if opened_date > today
-              close_date = row[5]&.to_date rescue nil
-              if !close_date.nil? && opened_date > close_date
-                next (invalid_row_count += 1) if opened_date > close_date
-              end
-            rescue ArgumentError
-              invalid_row_count += 1
+            close_date = row[5]&.to_date rescue nil
+            if !close_date.nil? && opened_date > close_date
+              errors << { ticket_id: row[0], reason: "Opened date cannot be after close date" }
               next
             end
-            next invalid_row_count += 1 if row[7].blank?
-            next invalid_row_count += 1 if row[7].match?(CSV_INJ_VALIDATION)
-            row[7] = SANITIZER.sanitize(row[7])
-            if records.empty? || records.none? { |hash| hash["ticket_id"] == row[0] }
-              records << row.to_h
-            else
-              invalid_row_count += 1
-            end
+          rescue ArgumentError
+            errors << { ticket_id: row[0], reason: "Invalid date format" }
+            next
           end
 
+          if row[7].blank?
+            errors << { ticket_id: row[0], reason: "Description cannot be blank" }
+            next
+          end
+          if row[7].match?(CSV_INJ_VALIDATION)
+            errors << { ticket_id: row[0], reason: "Potential CSV injection detected" }
+            next
+          end
+          row[7] = SANITIZER.sanitize(row[7])
 
+          if records.empty? || records.none? { |hash| hash["ticket_id"] == row[0] }
+            records << row.to_h
+          else
+            errors << { ticket_id: row[0], reason: "Duplicate ticket_id: #{row[0]}" }
+          end
         else
-         invalid_row_count += 1 
+          unless row[6].match?(/\A-?\d+(\.\d)?\z/)
+            errors << { ticket_id: row[0], reason: "Invalid hours format" }
+            next
+          end
+          hours = Float(row[6])
+          if hours < 0 || hours > 80
+            errors << { ticket_id: row[0], reason: "Hours out of range (0-80)" }
+            next
+          end
+          unless zone.include?(row[1])
+            errors << { ticket_id: row[0], reason: "Invalid zone: #{row[1]}" }
+            next
+          end
+          unless category.include?(row[2])
+            errors << { ticket_id: row[0], reason: "Invalid category: #{row[2]}" }
+            next
+          end
+          unless priority.include?(row[3])
+            errors << { ticket_id: row[0], reason: "Invalid priority: #{row[3]}" }
+            next
+          end
+          begin
+            opened_date = Date.parse(row[4])
+            if opened_date > today
+              errors << { ticket_id: row[0], reason: "Opened date cannot be in the future" }
+              next
+            end
+            close_date = row[5]&.to_date rescue nil
+            if !close_date.nil? && opened_date > close_date
+              errors << { ticket_id: row[0], reason: "Opened date cannot be after close date" }
+              next
+            end
+          rescue ArgumentError
+            errors << { ticket_id: row[0], reason: "Invalid date format" }
+            next
+          end
+          
+          if row[7].blank?
+            errors << { ticket_id: row[0], reason: "Description cannot be blank" }
+            next
+          end
+          if row[7].match?(CSV_INJ_VALIDATION)
+            errors << { ticket_id: row[0], reason: "Potential CSV injection detected" }
+            next
+          end
+          row[7] = SANITIZER.sanitize(row[7])
+          
+          if records.empty? || records.none? { |hash| hash["ticket_id"] == row[0] }
+            records << row.to_h
+          else
+            errors << { ticket_id: row[0], reason: "Duplicate ticket_id: #{row[0]}" }
+          end
         end
+      else
+        errors << { ticket_id: row[0], reason: "Exceeded maximum allowed rows (#{MAX_ROWS})" }
+      end
     end
+
+    if errors.any?
+      has_duplicate = errors.any? { |e| e[:reason].include?("Duplicate") }
+      status_code = has_duplicate ? :conflict : :bad_request
+      return render json: { errors: errors }, status: status_code
+    end
+
     records.each do |record|
-        TicketStore.add(record)
+      TicketStore.add(record)
     end
-    render json: records  
+
+    if records.any?
+      response.set_header("Location", "/api/tickets")
+      render json: { tickets: records.map { |r| r.merge("url" => "/api/tickets/#{r['ticket_id']}") } }, status: :created
+    end
   end
 
   def summary
@@ -111,7 +180,7 @@ class Api::V1::TicketsController < ApplicationController
   end
 
   def show
-    
+        render json: TicketStore.all  
   end
 
   def create

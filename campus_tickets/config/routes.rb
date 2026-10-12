@@ -2,11 +2,11 @@ Rails.application.routes.draw do
 
   get "/api/tickets", to: "api/v1/tickets#index"
   get "/api/summary", to: "api/v1/tickets#summary"
-  get "/api/ticket/:id", to: "api/v1/tickets#show"
+  get "/api/tickets/:id", to: "api/v1/tickets#show"
   post "/api/tickets", to: "api/v1/tickets#create"
 
-  patch "/api/ticket/:id", to: "api/v1/tickets#edit"
-  delete "/api/ticket/:id", to: "api/v1/tickets#destroy"
+  patch "/api/tickets/:id", to: "api/v1/tickets#edit"
+  delete "/api/tickets/:id", to: "api/v1/tickets#destroy"
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
