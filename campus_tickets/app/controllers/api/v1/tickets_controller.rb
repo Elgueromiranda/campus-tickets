@@ -171,6 +171,9 @@ class Api::V1::TicketsController < ApplicationController
       TicketStore.add(record)
     end
 
+    TicketStore.accepted(row_count - errors.length)
+    TicketStore.accepted(errors.length) 
+
     if records.any?
       response.set_header("Location", "/api/tickets")
       render json: { tickets: records.map { |r| r.merge("url" => "/api/tickets/#{r['ticket_id']}") } }, status: :created
@@ -216,6 +219,7 @@ def destroy
 
 def health_check
     render json: {
+      status: "ok",
       version: VERSION,
       acceptedCount: TicketStore.accepted,
       rejectedCount: TicketStore.refused

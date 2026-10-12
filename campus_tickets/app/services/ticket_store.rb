@@ -19,12 +19,13 @@ class TicketStore
       tickets << ticket_attrs
     end
 
-    def delete(id)
-      ticket = find(id)
+    def destroy(id)
+      ticket = tickets.find { |t| t[:id] == id }
       return false unless ticket
-      tickets.delete(ticket)    
+      tickets.delete(ticket)
       true
     end
+
 
     def accepted
       @accepted ||= 0
@@ -32,6 +33,14 @@ class TicketStore
 
     def refused
       @refused ||= 0
+    end
+
+    def accepted=(value)
+        @accepted = value
+    end
+
+    def refused=(value)
+      @refused = value
     end
 
     private
