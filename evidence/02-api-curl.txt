@@ -97,3 +97,159 @@ content-length: 50
 
 This request breaks the CSV decoding and normalization contract rule that states the closed on date cant be 
 before the opened on.
+
+
+
+============================================================
+$ curl -i http://localhost:3000/api/tickets?page=0
+------------------------------------------------------------
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0
+100     66 100     66   0      0  14611      0                              0
+100     66 100     66   0      0  14060      0                              0
+100     66 100     66   0      0  13585      0                              0
+HTTP/1.1 400 Bad Request
+x-frame-options: SAMEORIGIN
+x-xss-protection: 0
+x-content-type-options: nosniff
+x-permitted-cross-domain-policies: none
+referrer-policy: strict-origin-when-cross-origin
+content-type: application/json; charset=utf-8
+vary: Accept
+cache-control: no-cache
+x-request-id: 050ac665-2f75-4eef-b97b-01347a6f4d2d
+x-runtime: 0.002564
+server-timing: start_processing.action_controller;dur=0.01, process_action.action_controller;dur=0.46
+content-length: 66
+
+{"error":"Page must be a whole number greater than or equal to 1"}
+
+============================================================
+$ curl -i http://localhost:3000/api/summary?status=bogus
+------------------------------------------------------------
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0
+100     26 100     26   0      0   6491      0                              0
+100     26 100     26   0      0   6149      0                              0
+100     26 100     26   0      0   5886      0                              0
+HTTP/1.1 400 Bad Request
+x-frame-options: SAMEORIGIN
+x-xss-protection: 0
+x-content-type-options: nosniff
+x-permitted-cross-domain-policies: none
+referrer-policy: strict-origin-when-cross-origin
+content-type: application/json; charset=utf-8
+vary: Accept
+cache-control: no-cache
+x-request-id: 1bbe7f18-6f95-4f4f-9e47-aaace53f9e20
+x-runtime: 0.002224
+server-timing: start_processing.action_controller;dur=0.01, process_action.action_controller;dur=0.45
+content-length: 26
+
+{"error":"Unknown status"}
+
+============================================================
+$ curl -i http://localhost:3000/api/tickets/T-1234
+------------------------------------------------------------
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0
+100     36 100     36   0      0  10338      0                              0
+100     36 100     36   0      0   9838      0                              0
+100     36 100     36   0      0   9426      0                              0
+HTTP/1.1 400 Bad Request
+x-frame-options: SAMEORIGIN
+x-xss-protection: 0
+x-content-type-options: nosniff
+x-permitted-cross-domain-policies: none
+referrer-policy: strict-origin-when-cross-origin
+content-type: application/json; charset=utf-8
+vary: Accept
+cache-control: no-cache
+x-request-id: be957a84-5daa-409a-87fd-639fa43ee25a
+x-runtime: 0.001631
+server-timing: start_processing.action_controller;dur=0.01, process_action.action_controller;dur=0.22
+content-length: 36
+
+{"error":"Invalid ticket ID format"}
+
+============================================================
+$ curl -i http://localhost:3000/api/tickets/T-99999
+------------------------------------------------------------
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0
+100     28 100     28   0      0   7871      0                              0
+100     28 100     28   0      0   7413      0                              0
+100     28 100     28   0      0   7058      0                              0
+HTTP/1.1 404 Not Found
+x-frame-options: SAMEORIGIN
+x-xss-protection: 0
+x-content-type-options: nosniff
+x-permitted-cross-domain-policies: none
+referrer-policy: strict-origin-when-cross-origin
+content-type: application/json; charset=utf-8
+vary: Accept
+cache-control: no-cache
+x-request-id: 9d572516-6cd7-4621-941f-c7926b2764c4
+x-runtime: 0.001900
+server-timing: start_processing.action_controller;dur=0.01, process_action.action_controller;dur=0.39
+content-length: 28
+
+{"error":"Ticket not found"}
+
+
+============================================================
+
+============================================================
+$ curl -i -X PATCH http://localhost:3000/api/tickets/T-99999 -H Content-Type: application/json -d {"closed_on":"2026-03-30"}
+------------------------------------------------------------
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0
+100     50 100     28 100     22   7190   5649                              0
+100     50 100     28 100     22   6881   5406                              0
+100     50 100     28 100     22   6633   5212                              0
+HTTP/1.1 404 Not Found
+x-frame-options: SAMEORIGIN
+x-xss-protection: 0
+x-content-type-options: nosniff
+x-permitted-cross-domain-policies: none
+referrer-policy: strict-origin-when-cross-origin
+content-type: application/json; charset=utf-8
+vary: Accept
+cache-control: no-cache
+x-request-id: 59748c61-65b0-4322-b81f-ddd961f996ae
+x-runtime: 0.002272
+server-timing: start_processing.action_controller;dur=0.01, process_action.action_controller;dur=0.55
+content-length: 28
+
+{"error":"Ticket not found"}curl: (6) Could not resolve host: application
+
+
+============================================================
+$ curl -i -X DELETE http://localhost:3000/api/tickets/T-99999
+------------------------------------------------------------
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0
+  0      0   0      0   0      0      0      0                              0
+  0      0   0      0   0      0      0      0                              0
+  0      0   0      0   0      0      0      0                              0
+HTTP/1.1 404 Not Found
+x-frame-options: SAMEORIGIN
+x-xss-protection: 0
+x-content-type-options: nosniff
+x-permitted-cross-domain-policies: none
+referrer-policy: strict-origin-when-cross-origin
+content-type: text/html
+cache-control: no-cache
+x-request-id: cdf5936f-6b14-461c-8042-25177d94be98
+x-runtime: 0.001909
+server-timing: start_processing.action_controller;dur=0.01, process_action.action_controller;dur=0.45
+content-length: 0
+
+
+
