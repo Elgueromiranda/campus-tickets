@@ -73,7 +73,7 @@ switch (filter) {
    
 
      const getEstimate = (list, total) => {
-      const count = list.filter(record => !record.closeOn && record.estimatedHours).length;
+      const count = list.filter(record => record.closeOn === "" && record.estimatedHours !== null && record.estimatedHours !== "").length;
       return `${count} of ${total} open tickets estimated; ${total - count} unknown.`;
     };
     row1.estimate = getEstimate(north, row1.open);

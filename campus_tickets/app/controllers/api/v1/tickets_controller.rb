@@ -229,17 +229,50 @@ class Api::V1::TicketsController < ApplicationController
         t[:opened_on].to_date > overdue_cutoff
       end
 
-    open_hours = open_tickets.select { |t| t[:estimated_hours] }
-    estimated_hours = estimated_tickets.sum do |t|
-      t[:estimated_hours].to_f
-    end
+    open_tickets_w_hours = open_tickets.reject { |t| t[:estimated_hours].nil? }  
+    estimated_hours = open_tickets_w_hours.sum { |t| t[:estimated_hours].to_f }
 
-  north_records = records.select { |t| t[:zone] == "North" }
-  central_records = records.select { |t| t[:zone] == "Central" }
-  south_records = records.select { |t| t[:zone] == "South" }
+     metrics = {
+    matching: matching,
+    open_tickets: open_tickets.length,
+    overdue_tickets: overdue_tickets.length,
+    estimated_hours: estimated_hours,
+    summary: "#{open_tickets_w_hours.length} of #{open_tickets.length} open tickets estimated; #{open_tickets.length - open_tickets_w_hours.length} unknown."
+  }
+
+
+  by_zone = ["North", "Central", "South"].each_with_object({}) do |zone, hash|
+    zone_tickets = tickets.select { |t| t[:zone] == zone }
+    hash[zone] = build_metrics(zone_tickets, overdue_cutoff)
+  end
+
+  render json: {
+    asOf: overdue_cutoff.to_s,
+    filters: params.slice(:zone, :status).to_h.symbolize_keys.compact_blank,
+    metrics: metrics,
+    byZone: by_zone
+  }
 
   end
   
+
+  def build_metrics(zone_tickets, overdue_cutoff)
+  matching = zone_tickets.length
+  open_tickets = zone_tickets.select { |t| t[:closed_on].blank? }
+  overdue_tickets = open_tickets.select { |t| t[:opened_on].to_date > overdue_cutoff }
+  open_tickets_w_hours = open_tickets.reject { |t| t[:estimated_hours].nil? }
+  estimated_hours = open_tickets_w_hours.sum { |t| t[:estimated_hours].to_f }
+
+  estimated_count = open_tickets_w_hours.length
+
+  {
+    matching: matching,
+    open_tickets: open_tickets.length,
+    overdue_tickets: overdue_tickets.length,
+    estimated_hours: estimated_hours,
+    summary: "#{estimated_count} of #{matching} open tickets estimated; #{matching - estimated_count} unknown."
+  }
+end
 
   def index
     tickets = TicketStore.all.dup
