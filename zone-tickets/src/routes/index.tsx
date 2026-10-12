@@ -74,60 +74,74 @@ function HomePage() {
     sort: "oldest"
   });
   const MAX_ROWS = 10000
+const handleFilterChange = (key: string, value: string): void => {
+  // Don't include 'reset' in the filter object itself
+  const { reset, ...currentFilter } = filter;
+  
+  const updatedFilter = {
+    ...currentFilter,
+    [key]: value
+  };
 
-    const handleFilterChange = (key: string, value:string):void => {
-     const updatedFilter = {
-        ...filter,
-          [key]: value
-      }
+  // Explicit reset check via the key/value
+  const isReset = key === 'reset' || value === 'reset';
+  const isDefaultFilter = 
+    updatedFilter.search === '' &&
+    updatedFilter.zone === 'all' &&
+    updatedFilter.status === 'all' &&
+    updatedFilter.sort === 'oldest';
 
-    if (updatedFilter.hasOwnProperty("reset") || (updatedFilter.search === '' && updatedFilter.zone === 'all' && updatedFilter.status === 'all' && updatedFilter.sort === 'oldest')) {
-      setFilteredRecords(csvRecords);
-      setFilter({
-        search: '',
-        zone: 'all',
-        status: 'all',
-        sort: "oldest"
-      });
-    } else {
- 
-let result = [...csvRecords];
+  if (isReset || isDefaultFilter) {
+    setFilteredRecords(csvRecords);
+    setFilter({
+      search: '',
+      zone: 'all',
+      status: 'all',
+      sort: "oldest"
+    });
+    return; // Don't forget to return!
+  }
 
+  let result = [...csvRecords];
+
+  // Apply zone filter
   if (["north", "central", "south"].includes(updatedFilter.zone)) {
     result = result.filter(record => record.zone === updatedFilter.zone);
   }
 
+  // Apply status filter
   if (updatedFilter.status === "open") {
     result = result.filter(record => !record.closeOn);
   } else if (updatedFilter.status === "closed") {
     result = result.filter(record => !!record.closeOn);
   }
 
+  // Apply search filter
   if (updatedFilter.search && updatedFilter.search.trim().length > 0) {
-  const query = updatedFilter.search.trim();
-  const queryUpper = query.toUpperCase();
-  const queryLower = query.toLowerCase();
+    const query = updatedFilter.search.trim();
+    const queryUpper = query.toUpperCase();
+    const queryLower = query.toLowerCase();
 
-  let matches = result.filter(item => 
-    item.ticketId && item.ticketId.toUpperCase().includes(queryUpper)
-  );
-
-  if (matches.length === 0) {
-    matches = result.filter(item => 
-      item.summary && item.summary.toLowerCase().includes(queryLower)
+    let matches = result.filter(item =>
+      item.ticketId && item.ticketId.toUpperCase().includes(queryUpper)
     );
+
+    if (matches.length === 0) {
+      matches = result.filter(item =>
+        item.summary && item.summary.toLowerCase().includes(queryLower)
+      );
+    }
+
+    result = matches;
   }
 
-  result = matches;
-}
+  // Apply sort
   if (updatedFilter.sort === "priority") {
     result.sort((a, b) => a.priority - b.priority);
   }
+
   setFilteredRecords(result);
-  console.log(result)
-    }
-
-
+  setFilter(updatedFilter); // ⚠️ Don't forget to persist the filter state!
 };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {

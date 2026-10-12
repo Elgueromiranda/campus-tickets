@@ -12,7 +12,7 @@ class TicketStore
     end
 
     def find(id)
-      tickets.find { |t| t[:ticket_number] == id }   
+      tickets.find { |t| t["ticket_id"] == id }   
     end
 
     def add(ticket_attrs)
@@ -20,7 +20,7 @@ class TicketStore
     end
 
     def destroy(id)
-      ticket = tickets.find { |t| t[:id] == id }
+      ticket = tickets.find { |t| t["ticket_id"] == id }
       return false unless ticket
       tickets.delete(ticket)
       true

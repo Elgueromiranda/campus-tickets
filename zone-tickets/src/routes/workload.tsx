@@ -1,4 +1,4 @@
-export function WorkloadSection({records, filter}) {
+export function WorkloadSection({ records, matching, filter }) {
   const open = records.filter(record => !record.closeOn);
 
   const targetDate = new Date("2026-03-19");
@@ -7,80 +7,65 @@ export function WorkloadSection({records, filter}) {
   const estimatedTickets = open.filter(record => record.estimatedHours);
 
   let estimatedHours = 0;
-
   for (const obj of estimatedTickets) {
     estimatedHours += parseFloat(obj.estimatedHours) || 0;
   }
 
-  const north = open.filter(record => record.zone === "north")
-  const central = open.filter(record => record.zone === "central")
-  const south = open.filter(record => record.zone === "south")
-  console.log(north)
-  console.log(central)
-  console.log(south)
+  const matchingSource = matching ?? records;
+
+  const rowDate = new Date("2026-03-19");
+
   const defaultRow = {
-  matching: "0",
-  open: "0",
-  overdue: "0",
-  known: "0",
-  estimate: "No open tickets; coverage N/A"
-};
+    matching: "0",
+    open: "0",
+    overdue: "0",
+    known: "0",
+    estimate: "No open tickets; coverage N/A",
+  };
 
-let row1 = { ...defaultRow };
-let row2 = { ...defaultRow };
-let row3 = { ...defaultRow };
-const rowDate = new Date("2026-03-19");
+  // Build a fully-computed row for one zone.
+  const buildRow = (zoneKey) => {
+    const zoneMatching = matchingSource.filter(r => r.zone === zoneKey);
+    const zoneOpen = open.filter(r => r.zone === zoneKey);
+    const zoneOverdue = zoneOpen.filter(
+      r => new Date(r.openedOn).getTime() < rowDate.getTime()
+    );
+    const zoneKnownHours = zoneOpen
+      .filter(r => r.estimatedHours)
+      .reduce((sum, r) => sum + (parseFloat(r.estimatedHours) || 0), 0);
+    const zoneEstimatedCount = zoneOpen.filter(r => r.estimatedHours).length;
 
-switch (filter) {
-  case 'north':
-    row1.matching = north.length;
-    row1.open = north.filter(record => !record.closeOn).length;
-    row1.overdue = north.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
-    row1.known = north.filter(record => record.estimatedHours).length;
-    row1.estimate = `${north.filter(record => !record.closeOn && record.estimatedHours).length} of ${row1.open} open tickets estimated; ${row1.open} unknown.`;
-    break;
-  case 'central':
-    row2.matching = central.length;
-    row2.open = central.filter(record => !record.closeOn).length;
-    row2.overdue = central.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
-    row2.known = central.filter(record => record.estimatedHours).length;
-    row2.estimate =  `${central.filter(record => !record.closeOn && record.estimatedHours).length} of ${row2.open} open tickets estimated; ${row1.open} unknown.`
-    break;
-  case 'south':
-    row3.matching = south.length;
-    row3.open = south.filter(record => !record.closeOn).length;
-    row3.overdue = south.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
-    row3.known = south.filter(record => record.estimatedHours).length;
-    row3.estimate = `${south.filter(record => !record.closeOn && record.estimatedHours).length} of ${row3.open} open tickets estimated; ${row1.open} unknown.`
-    break;
-  default:
-    row1.matching = north.length;
-    row1.open = north.filter(record => !record.closeOn).length;
-    row1.overdue = north.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
-
-    row2.matching = central.length;
-    row2.open = central.filter(record => !record.closeOn).length;
-    row2.overdue = central.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
-    
-    row3.matching = south.length;
-    row3.open = south.filter(record => !record.closeOn).length;
-    row3.overdue = south.filter(item => new Date(item.openedOn).getTime() < rowDate.getTime()).length;
-
-
-    row1.known = north.filter(record => record.estimatedHours && !record.closeOn).reduce((sum, item) => sum + parseFloat(item.estimatedHours), 0)
-    row2.known = central.filter(record => record.estimatedHours && !record.closeOn).reduce((sum, item) => sum + parseFloat(item.estimatedHours), 0)
-    row3.known = south.filter(record => record.estimatedHours && !record.closeOn).reduce((sum, item) => sum + parseFloat(item.estimatedHours), 0)
-   
-
-     const getEstimate = (list, total) => {
-      const count = list.filter(record => record.closeOn === "" && record.estimatedHours !== null && record.estimatedHours !== "").length;
-      return `${count} of ${total} open tickets estimated; ${total - count} unknown.`;
+    return {
+      matching: zoneMatching.length,
+      open: zoneOpen.length,
+      overdue: zoneOverdue.length,
+      known: zoneKnownHours,
+      estimate:
+        zoneOpen.length === 0
+          ? "No open tickets; coverage N/A"
+          : `${zoneEstimatedCount} of ${zoneOpen.length} open tickets estimated; ${zoneOpen.length - zoneEstimatedCount} unknown.`,
     };
-    row1.estimate = getEstimate(north, row1.open);
-    row2.estimate = getEstimate(central, row2.open);
-    row3.estimate = getEstimate(south, row3.open);
+  };
 
-}
+  let row1 = { ...defaultRow };
+  let row2 = { ...defaultRow };
+  let row3 = { ...defaultRow };
+
+  switch (filter) {
+    case 'north':
+      row1 = buildRow('north');
+      break;
+    case 'central':
+      row2 = buildRow('central');
+      break;
+    case 'south':
+      row3 = buildRow('south');
+      break;
+    default:
+      row1 = buildRow('north');
+      row2 = buildRow('central');
+      row3 = buildRow('south');
+  }
 
   return (
     <section className="space-y-4">
@@ -94,7 +79,7 @@ switch (filter) {
       <div className="grid grid-cols-2 gap-6 pt-1 md:grid-cols-4">
         <div>
           <p className="text-xs font-medium text-slate-600">Matching tickets</p>
-          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{records.length}</p>
+          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{matchingSource.length}</p>
         </div>
         <div>
           <p className="text-xs font-medium text-slate-600">Open tickets</p>
@@ -165,4 +150,3 @@ switch (filter) {
     </section>
   )
 }
-

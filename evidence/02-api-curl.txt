@@ -1,0 +1,99 @@
+$ curl -i "http://localhost:3000/api/tickets?zone=South&status=open&sort=hours-desc"
+HTTP/1.1 200 OK
+x-frame-options: SAMEORIGIN
+x-xss-protection: 0
+x-content-type-options: nosniff
+x-permitted-cross-domain-policies: none
+referrer-policy: strict-origin-when-cross-origin
+content-type: application/json; charset=utf-8
+vary: Accept
+etag: W/"40bb2c8e93979c5aadf23794a33ac666"
+cache-control: max-age=0, private, must-revalidate
+x-request-id: bcd7342e-8805-44c7-be1b-1f7cbb47f41d
+x-runtime: 0.002474
+server-timing: start_processing.action_controller;dur=0.01, process_action.action_controller;dur=0.57
+content-length: 7020
+
+{"items":[{"ticket_id":"T-00202","zone":"South","category":"Access","priority":"High","opened_on":"2026-03-13","closed_on":null,"estimated_hours":"16","summary":"Inspect an entrance or lift - synthetic ticket 202"},{"ticket_id":"T-00236","zone":"South","category":"Technology","priority":"High","opened_on":"2026-02-09","closed_on":null,"estimated_hours":"16","summary":"Check a shared classroom device - synthetic ticket 236"},{"ticket_id":"T-00238","zone":"South","category":"Access","priority":"High","opened_on":"2026-01-31","closed_on":null,"estimated_hours":"8","summary":"Inspect an entrance or lift - synthetic ticket 238"},{"ticket_id":"T-00224","zone":"South","category":"Access","priority":"High","opened_on":"2026-03-18","closed_on":null,"estimated_hours":"8","summary":"Inspect an entrance or lift - synthetic ticket 224"},{"ticket_id":"T-00214","zone":"South","category":"Access","priority":"Normal","opened_on":"2026-02-27","closed_on":null,"estimated_hours":"8","summary":"Inspect an entrance or lift - synthetic ticket 214"},{"ticket_id":"T-00231","zone":"South","category":"Access","priority":"High","opened_on":"2026-03-30","closed_on":null,"estimated_hours":"8","summary":"Inspect an entrance or lift - synthetic ticket 231"},{"ticket_id":"T-00210","zone":"South","category":"Technology","priority":"High","opened_on":"2026-03-12","closed_on":null,"estimated_hours":"2","summary":"Check a shared classroom device - synthetic ticket 210"},{"ticket_id":"T-00232","zone":"South","category":"Access","priority":"High","opened_on":"2026-03-01","closed_on":null,"estimated_hours":"2","summary":"Inspect an entrance or lift - synthetic ticket 232"},{"ticket_id":"T-00223","zone":"South","category":"Access","priority":"Normal","opened_on":"2026-02-02","closed_on":null,"estimated_hours":"1","summary":"Inspect an entrance or lift - synthetic ticket 223\nFollow-up requested"},{"ticket_id":"T-00229","zone":"South","category":"Access","priority":"High","opened_on":"2026-03-06","closed_on":null,"estimated_hours":"1","summary":"Inspect an entrance or lift - synthetic ticket 229"},{"ticket_id":"T-00215","zone":"South","category":"Comfort","priority":"Normal","opened_on":"2026-03-05","closed_on":null,"estimated_hours":"1","summary":"Investigate room conditions - synthetic ticket 215"},{"ticket_id":"T-00220","zone":"South","category":"Access","priority":"High","opened_on":"2026-02-07","closed_on":null,"estimated_hours":"0.5","summary":"Inspect an entrance or lift - synthetic ticket 220"},{"ticket_id":"T-00204","zone":"South","category":"Technology","priority":"Low","opened_on":"2026-03-13","closed_on":null,"estimated_hours":"0.5","summary":"Check a shared classroom device - synthetic ticket 204"},{"ticket_id":"T-00233","zone":"South","category":"Access","priority":"High","opened_on":"2026-03-27","closed_on":null,"estimated_hours":null,"summary":"Inspect an entrance or lift - synthetic ticket 233"},{"ticket_id":"T-00234","zone":"South","category":"Access","priority":"Low","opened_on":"2026-02-15","closed_on":null,"estimated_hours":null,"summary":"Inspect an entrance or lift - synthetic ticket 234"},{"ticket_id":"T-00237","zone":"South","category":"Technology","priority":"High","opened_on":"2026-02-02","closed_on":null,"estimated_hours":null,"summary":"Check a shared classroom device - synthetic ticket 237; <em>inspection only</em>"},{"ticket_id":"T-00228","zone":"South","category":"Technology","priority":"Normal","opened_on":"2026-02-16","closed_on":null,"estimated_hours":null,"summary":"Check a shared classroom device - synthetic ticket 228"},{"ticket_id":"T-00227","zone":"South","category":"Access","priority":"Low","opened_on":"2026-03-29","closed_on":null,"estimated_hours":"0","summary":"Inspect an entrance or lift - synthetic ticket 227"},{"ticket_id":"T-00226","zone":"South","category":"Technology","priority":"High","opened_on":"2026-02-21","closed_on":null,"estimated_hours":null,"summary":"Check a shared classroom device - synthetic ticket 226"},{"ticket_id":"T-00239","zone":"South","category":"Comfort","priority":"High","opened_on":"2026-03-24","closed_on":null,"estimated_hours":null,"summary":"Investigate room conditions - synthetic ticket 239; location label \"A, B\""},{"ticket_id":"T-00221","zone":"South","category":"Access","priority":"High","opened_on":"2026-03-29","closed_on":null,"estimated_hours":null,"summary":"Inspect an entrance or lift - synthetic ticket 221"},{"ticket_id":"T-00219","zone":"South","category":"Technology","priority":"High","opened_on":"2026-02-13","closed_on":null,"estimated_hours":null,"summary":"Check a shared classroom device - synthetic ticket 219"},{"ticket_id":"T-00218","zone":"South","category":"Access","priority":"High","opened_on":"2026-01-31","closed_on":null,"estimated_hours":null,"summary":"Inspect an entrance or lift - synthetic ticket 218"},{"ticket_id":"T-00217","zone":"South","category":"Technology","priority":"High","opened_on":"2026-03-30","closed_on":null,"estimated_hours":null,"summary":"Check a shared classroom device - synthetic ticket 217"},{"ticket_id":"T-00216","zone":"South","category":"Access","priority":"Normal","opened_on":"2026-03-04","closed_on":null,"estimated_hours":null,"summary":"Inspect an entrance or lift - synthetic ticket 216"},{"ticket_id":"T-00213","zone":"South","category":"Comfort","priority":"High","opened_on":"2026-03-13","closed_on":null,"estimated_hours":null,"summary":"Investigate room conditions - synthetic ticket 213"},{"ticket_id":"T-00212","zone":"South","category":"Access","priority":"High","opened_on":"2026-03-21","closed_on":null,"estimated_hours":null,"summary":"Inspect an entrance or lift - synthetic ticket 212"},{"ticket_id":"T-00211","zone":"South","category":"Technology","priority":"High","opened_on":"2026-02-12","closed_on":null,"estimated_hours":null,"summary":"Check a shared classroom device - synthetic ticket 211"},{"ticket_id":"T-00207","zone":"South","category":"Comfort","priority":"High","opened_on":"2026-03-21","closed_on":null,"estimated_hours":null,"summary":"Investigate room conditions - synthetic ticket 207"},{"ticket_id":"T-00206","zone":"South","category":"Comfort","priority":"Normal","opened_on":"2026-03-28","closed_on":null,"estimated_hours":null,"summary":"Investigate room conditions - synthetic ticket 206"},{"ticket_id":"T-00205","zone":"South","category":"Access","priority":"Normal","opened_on":"2026-03-23","closed_on":null,"estimated_hours":null,"summary":"Inspect an entrance or lift - synthetic ticket 205; location label \"A, B\""},{"ticket_id":"T-00203","zone":"South","category":"Access","priority":"High","opened_on":"2026-02-02","closed_on":null,"estimated_hours":null,"summary":"Inspect an entrance or lift - synthetic ticket 203"},{"ticket_id":"T-00201","zone":"South","category":"Technology","priority":"Normal","opened_on":"2026-03-09","closed_on":null,"estimated_hours":null,"summary":"Check a shared classroom device - synthetic ticket 201"}],"page":1,"pageSize":50,"matchingCount":33,"totalPages":1}%                   
+
+
+
+ curl -i "http://localhost:3000/api/summary?zone=North&status=open"
+HTTP/1.1 200 OK
+x-frame-options: SAMEORIGIN
+x-xss-protection: 0
+x-content-type-options: nosniff
+x-permitted-cross-domain-policies: none
+referrer-policy: strict-origin-when-cross-origin
+content-type: application/json; charset=utf-8
+vary: Accept
+etag: W/"d645eb2ffaa01df417a2a23d4b4e0336"
+cache-control: max-age=0, private, must-revalidate
+x-request-id: 1801a1c0-f29b-43d9-b7b8-66c3138775f4
+x-runtime: 0.004025
+server-timing: start_processing.action_controller;dur=0.01, process_action.action_controller;dur=1.80
+content-length: 633
+
+{"asOf":"2026-03-18","filters":{"zone":"North","status":"open"},"metrics":{"matching":69,"open_tickets":69,"overdue_tickets":52,"estimated_hours":362.0,"summary":"64 of 69 open tickets estimated; 5 unknown."},"byZone":{"North":{"matching":69,"open_tickets":69,"overdue_tickets":52,"estimated_hours":362.0,"summary":"64 of 69 open tickets estimated; 5 unknown."},"Central":{"matching":0,"open_tickets":0,"overdue_tickets":0,"estimated_hours":0,"summary":"0 of 0 open tickets estimated; 0 unknown."},"South":{"matching":0,"open_tickets":0,"overdue_tickets":0,"estimated_hours":0,"summary":"0 of 0 open tickets estimated; 0 unknown."}}}%   
+
+
+curl -i "http://localhost:3000/api/tickets?zone=West"
+HTTP/1.1 400 Bad Request
+x-frame-options: SAMEORIGIN
+x-xss-protection: 0
+x-content-type-options: nosniff
+x-permitted-cross-domain-policies: none
+referrer-policy: strict-origin-when-cross-origin
+content-type: application/json; charset=utf-8
+vary: Accept
+cache-control: no-cache
+x-request-id: 762ab948-0dfc-4f6d-ad0f-6ba9761454fc
+x-runtime: 0.002213
+server-timing: start_processing.action_controller;dur=0.01, process_action.action_controller;dur=0.46
+content-length: 24
+
+{"error":"Unknown zone"}%                                                       
+
+
+curl -i -X POST http://localhost:3000/api/tickets -H "Content-Type: application/json" \
+     -d '{"ticket_id":"T-00999","zone":"North","category":"Access","priority":"High","opened_on":"2026-03-31","closed_on":null,"estimated_hours":null,"summary":"Door sensor offline"}'
+HTTP/1.1 201 Created
+x-frame-options: SAMEORIGIN
+x-xss-protection: 0
+x-content-type-options: nosniff
+x-permitted-cross-domain-policies: none
+referrer-policy: strict-origin-when-cross-origin
+location: /api/tickets
+content-type: application/json; charset=utf-8
+vary: Accept
+etag: W/"fbc8aeeb338276400197535af6ed9a00"
+cache-control: max-age=0, private, must-revalidate
+x-request-id: 3698048f-8edc-4868-bae6-a028603c12bd
+x-runtime: 0.030978
+server-timing: start_processing.action_controller;dur=0.01, unpermitted_parameters.action_controller;dur=0.00, process_action.action_controller;dur=2.52
+content-length: 216
+
+{"tickets":[{"ticket_id":"T-00999","zone":"North","category":"Access","priority":"High","opened_on":"2026-03-31","closed_on":null,"estimated_hours":null,"summary":"Door sensor offline","url":"/api/tickets/T-00999"}]}%                       
+
+
+
+curl -i -X PATCH http://localhost:3000/api/tickets/T-00999 -H "Content-Type: application/json" \
+     -d '{"closed_on":"2026-03-30"}'                                                     
+HTTP/1.1 400 Bad Request
+x-frame-options: SAMEORIGIN
+x-xss-protection: 0
+x-content-type-options: nosniff
+x-permitted-cross-domain-policies: none
+referrer-policy: strict-origin-when-cross-origin
+content-type: application/json; charset=utf-8
+vary: Accept
+cache-control: no-cache
+x-request-id: 75df679f-dc9b-4646-9be7-bbb2fceb2d60
+x-runtime: 0.002009
+server-timing: start_processing.action_controller;dur=0.01, process_action.action_controller;dur=0.77
+content-length: 50
+
+{"error":"Opened date cannot be after close date"}%
+
+This request breaks the CSV decoding and normalization contract rule that states the closed on date cant be 
+before the opened on.

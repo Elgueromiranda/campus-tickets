@@ -5,7 +5,7 @@ Rails.application.routes.draw do
   get "/api/tickets/:id", to: "api/v1/tickets#show"
   post "/api/tickets", to: "api/v1/tickets#create"
 
-  patch "/api/tickets/:id", to: "api/v1/tickets#edit"
+  patch "/api/tickets/:id", to: "api/v1/tickets#update"
   delete "/api/tickets/:id", to: "api/v1/tickets#destroy"
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

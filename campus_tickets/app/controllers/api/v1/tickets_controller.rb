@@ -17,6 +17,24 @@ class Api::V1::TicketsController < ApplicationController
   end
 
   def create
+    if request.content_type.to_s.include?("application/json")
+      validated_params = params.permit(:ticket_id, :zone, :category, :priority,
+                        :opened_on, :closed_on, :estimated_hours, :summary)
+
+      row = [
+        validated_params[:ticket_id], validated_params[:zone], validated_params[:category], validated_params[:priority],
+        validated_params[:opened_on], validated_params[:closed_on], validated_params[:estimated_hours], validated_params[:summary]
+      ]
+
+      tmp = Tempfile.new(["ticket", ".csv"])
+      tmp.write(EXPECTED_HEADERS.to_csv)
+      tmp.write(row.to_csv)
+      tmp.rewind      
+      params[:file] = ActionDispatch::Http::UploadedFile.new(
+        tempfile: tmp, filename: "ticket.csv", type: "text/csv"
+      )
+    end
+
     if params[:file].blank?
       params[:file] = ActionDispatch::Http::UploadedFile.new(
                     tempfile: File.new(Rails.root.join("db", "campus-tickets.csv")),
@@ -180,88 +198,62 @@ class Api::V1::TicketsController < ApplicationController
     end
   end
 
-  def summary
-      tickets = TicketStore.all.dup
+ def summary
+  tickets = TicketStore.all.dup
 
-    zone = params[:zone]
-    status = params[:status]
-    # 1. Validate ZONES if present
-    if zone.present? && !ZONES.include?(zone)
-      return render json: { error: "Unknown zone" }, status: :bad_request
-    end
+  zone   = params[:zone]
+  status = params[:status]
 
-    # 2. Validate STATUS if present
-    if status.present? && !VALID_STATUSES.include?(status)
-      return render json: { error: "Unknown status" }, status: :bad_request
-    end
-
-    if params[:zone].present?
-      tickets = tickets.select { |t| t["zone"] == params[:zone] }
-    end
-
-    if params[:status].present?
-      tickets = tickets.select { |t| t["status"] == params[:status] }
-    end
-
-    if params[:search].present?
-      query = params[:search].strip
-      # Escapes user input so special regex chars don't crash the app
-      regex = /\b#{Regexp.escape(query)}\b/i
-      
-      tickets = tickets.select do |t|
-        summary = t[:summary]
-        summary.match?(regex)
-      end
-    end
-
-
-    reference_date = Date.parse("2026-04-01")
-    overdue_cutoff = reference_date - 14
-
-    matching = tickets.length
-
-    open_tickets = tickets.select do |t|
-      t["closed_on"].blank?
-    end
-
-     overdue_tickets = open_tickets.select do |t|
-        t["opened_on"].to_date > overdue_cutoff
-      end
-
-    open_tickets_w_hours = open_tickets.reject { |t| t[:estimated_hours].nil? }  
-    estimated_hours = open_tickets_w_hours.sum { |t| t[:estimated_hours].to_f }
-
-     metrics = {
-    matching: matching,
-    open_tickets: open_tickets.length,
-    overdue_tickets: overdue_tickets.length,
-    estimated_hours: estimated_hours,
-    summary: "#{open_tickets_w_hours.length} of #{open_tickets.length} open tickets estimated; #{open_tickets.length - open_tickets_w_hours.length} unknown."
-  }
-
-
-  by_zone = ["North", "Central", "South"].each_with_object({}) do |zone, hash|
-    zone_tickets = tickets.select { |t| t["zone"] == zone }
-    hash[zone] = build_metrics(zone_tickets, overdue_cutoff)
+  if zone.present? && !ZONES.include?(zone)
+    return render json: { error: "Unknown zone" }, status: :bad_request
   end
+
+  if status.present? && !VALID_STATUSES.include?(status)
+    return render json: { error: "Unknown status" }, status: :bad_request
+  end
+
+  tickets = tickets.select { |t| t["zone"] == zone } if zone.present?
+
+  if status.present?
+    case status
+    when "open"   then tickets = tickets.select { |t| t["closed_on"].blank? }
+    when "closed" then tickets = tickets.select { |t| t["closed_on"].present? }
+    end
+  end
+
+  if params[:search].present?
+    query = params[:search].strip
+    regex = /\b#{Regexp.escape(query)}\b/i
+    tickets = tickets.select { |t| t["summary"].to_s.match?(regex) }
+  end
+
+  overdue_cutoff = Date.parse("2026-04-01") - 14
+
+  metrics = build_metrics(tickets, overdue_cutoff)
+
+  by_zone = ["North", "Central", "South"].each_with_object({}) do |z, hash|
+    zone_tickets = tickets.select { |t| t["zone"] == z }
+    hash[z] = build_metrics(zone_tickets, overdue_cutoff)
+  end
+
+  filters = params.permit(:zone, :status).to_h.symbolize_keys.compact_blank
 
   render json: {
     asOf: overdue_cutoff.to_s,
-    filters: params.slice(:zone, :status).to_h.symbolize_keys.compact_blank,
+    filters: filters,
     metrics: metrics,
     byZone: by_zone
   }
+end
 
-  end
-  
-
-  def build_metrics(zone_tickets, overdue_cutoff)
-  matching = zone_tickets.length
+def build_metrics(zone_tickets, overdue_cutoff)
+  matching     = zone_tickets.length
   open_tickets = zone_tickets.select { |t| t["closed_on"].blank? }
-  overdue_tickets = open_tickets.select { |t| t["opened_on"].to_date > overdue_cutoff }
-  open_tickets_w_hours = open_tickets.reject { |t| t[:estimated_hours].nil? }
-  estimated_hours = open_tickets_w_hours.sum { |t| t[:estimated_hours].to_f }
 
+  overdue_tickets = open_tickets.select { |t| t["opened_on"].to_date <= overdue_cutoff }
+
+  open_tickets_w_hours = open_tickets.reject { |t| t["estimated_hours"].nil? }
+  estimated_hours = open_tickets_w_hours.sum { |t| t["estimated_hours"].to_f }
   estimated_count = open_tickets_w_hours.length
 
   {
@@ -269,7 +261,7 @@ class Api::V1::TicketsController < ApplicationController
     open_tickets: open_tickets.length,
     overdue_tickets: overdue_tickets.length,
     estimated_hours: estimated_hours,
-    summary: "#{estimated_count} of #{matching} open tickets estimated; #{matching - estimated_count} unknown."
+    summary: "#{estimated_count} of #{open_tickets.length} open tickets estimated; #{open_tickets.length - estimated_count} unknown."
   }
 end
 
@@ -366,11 +358,12 @@ end
 
   def update
     ticket_id = params[:id]
-    
+
     unless ticket_id.match?(/\AT-\d{5}\z/)
       return render json: { error: "Invalid ticket ID format" }, status: :bad_request
     end
     ticket = TicketStore.find(ticket_id)
+
     unless ticket
       return render json: { error: "Ticket not found" }, status: :not_found
     end
@@ -391,13 +384,13 @@ end
     if ticket_params.key?(:closed_on)
       if ticket_params[:closed_on].present?
         begin
-          close_date = Date.parse(ticket_params[:closed_on])
-          
-          opened_date = ticket.opened_date
-            
-            if opened_date > close_date
-              return render json: { error: "Opened date cannot be after close date" }, status: :bad_request
-            end
+        
+        close_date  = Date.parse(ticket_params[:closed_on].to_s)
+        opened_date = Date.parse(ticket["opened_on"].to_s)
+
+        if opened_date > close_date
+          return render json: { error: "Opened date cannot be after close date" }, status: :bad_request
+        end
           
         rescue ArgumentError, TypeError
           return render json: { error: "Invalid closed_on date format" }, status: :bad_request
