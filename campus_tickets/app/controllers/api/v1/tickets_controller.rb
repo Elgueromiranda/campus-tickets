@@ -7,6 +7,9 @@ class Api::V1::TicketsController < ApplicationController
   MAX_ROWS = 10000
   CSV_INJ_VALIDATION = /\A[\u0000-\u001F\s]*[=+\-@]/
   TICKET_REGEX = /^T-\d{5}$/
+  PRIORITY = ["High", "Normal", "Low"]
+  CATEGORY = ["Access", "Technology", "Comfort"]
+  ZONE = ["North", "Central", "South"]
 
 
   def initialize
@@ -30,9 +33,6 @@ class Api::V1::TicketsController < ApplicationController
     records = []
     errors = []
     row_count = 0
-    priority = ["High", "Normal", "Low"]
-    category = ["Access", "Technology", "Comfort"]
-    zone = ["North", "Central", "South"]
     today = Date.new(2026, 4, 1)
 
     begin
@@ -59,16 +59,16 @@ class Api::V1::TicketsController < ApplicationController
         end
 
         if row[6].nil?
-          unless zone.include?(row[1])
-            errors << { ticket_id: row[0], reason: "Invalid zone: #{row[1]}" }
+          unless ZONE.include?(row[1])
+            errors << { ticket_id: row[0], reason: "Invalid ZONE: #{row[1]}" }
             next
           end
-          unless category.include?(row[2])
-            errors << { ticket_id: row[0], reason: "Invalid category: #{row[2]}" }
+          unless CATEGORY.include?(row[2])
+            errors << { ticket_id: row[0], reason: "Invalid CATEGORY: #{row[2]}" }
             next
           end
-          unless priority.include?(row[3])
-            errors << { ticket_id: row[0], reason: "Invalid priority: #{row[3]}" }
+          unless PRIORITY.include?(row[3])
+            errors << { ticket_id: row[0], reason: "Invalid PRIORITY: #{row[3]}" }
             next
           end
           begin
@@ -112,16 +112,16 @@ class Api::V1::TicketsController < ApplicationController
             errors << { ticket_id: row[0], reason: "Hours out of range (0-80)" }
             next
           end
-          unless zone.include?(row[1])
-            errors << { ticket_id: row[0], reason: "Invalid zone: #{row[1]}" }
+          unless ZONE.include?(row[1])
+            errors << { ticket_id: row[0], reason: "Invalid ZONE: #{row[1]}" }
             next
           end
-          unless category.include?(row[2])
-            errors << { ticket_id: row[0], reason: "Invalid category: #{row[2]}" }
+          unless CATEGORY.include?(row[2])
+            errors << { ticket_id: row[0], reason: "Invalid CATEGORY: #{row[2]}" }
             next
           end
-          unless priority.include?(row[3])
-            errors << { ticket_id: row[0], reason: "Invalid priority: #{row[3]}" }
+          unless PRIORITY.include?(row[3])
+            errors << { ticket_id: row[0], reason: "Invalid PRIORITY: #{row[3]}" }
             next
           end
           begin
@@ -172,7 +172,8 @@ class Api::V1::TicketsController < ApplicationController
     end
 
     TicketStore.accepted(row_count - errors.length)
-    TicketStore.accepted(errors.length) 
+    TicketStore.accepted(errors.length)
+    TicketStore.sort
 
     if records.any?
       response.set_header("Location", "/api/tickets")
@@ -181,6 +182,66 @@ class Api::V1::TicketsController < ApplicationController
   end
 
   def summary
+  end
+  
+
+  def index
+    tickets = TicketStore.all.dup
+
+    zone = params[:zone]
+    status = params[:status]
+    sort = params[:sort]
+    page = params[:page]
+    # 1. Validate ZONE if present
+    if zone.present? && !VALID_ZONES.include?(zone)
+      return render json: { error: "Unknown zone" }, status: :bad_request
+    end
+
+    # 2. Validate STATUS if present
+    if status.present? && !VALID_STATUSES.include?(status)
+      return render json: { error: "Unknown status" }, status: :bad_request
+    end
+
+    # 3. Validate SORT if present
+    if sort.present? && !VALID_SORTS.include?(sort)
+      return render json: { error: "Unknown sort" }, status: :bad_request
+    end
+
+    if page.present?
+    # Check if string represents a positive integer (e.g., "1", "12", but rejects "-1", "0", "1.5", "abc")
+      unless page.to_s.match?(/\A[1-9]\d*\z/)
+        return render json: { error: "Page must be a whole number greater than or equal to 1" }, status: :bad_request
+      end
+    end
+
+    if params[:zone].present?
+      tickets = tickets.select { |t| t[:zone] == params[:zone] }
+    end
+
+    if params[:status].present?
+      tickets = tickets.select { |t| t[:status] == params[:status] }
+    end
+
+    if params[:sort]
+      tickets.sort_by! { |t| t[:estimated_hours] ? -t[:estimated_hours] : 0 }
+    end
+
+    page = params[:page].present? ? params[:page].to_i : 1
+  matching_count = tickets.size
+  total_pages = matching_count > 0 ? (matching_count.to_f / 50).ceil : 1
+
+  # Slice items for the requested page
+  paginated_tickets = tickets.drop((page - 1) * 50).take(50)
+
+  # 5. Render exact success JSON structure
+  render json: {
+    items: paginated_tickets,
+    page: page,
+    pageSize: 50,
+    matchingCount: matching_count,
+    totalPages: total_pages
+  }, status: :ok
+
   end
 
   def show
@@ -202,9 +263,6 @@ class Api::V1::TicketsController < ApplicationController
     end
   end
 
-  def index
-    TicketStore.all
-  end
 
   def update
     ticket_id = params[:id]

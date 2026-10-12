@@ -46,6 +46,10 @@ class TicketStore
       @refused = value
     end
 
+    def sort
+      tickets.sort_by! { |t| t[:opened_on] }
+    end
+
     private
 
     def tickets
