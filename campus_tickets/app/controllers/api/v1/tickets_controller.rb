@@ -203,11 +203,52 @@ class Api::V1::TicketsController < ApplicationController
   end
 
   def index
- 
+    TicketStore.all
   end
 
   def update
+    ticket_id = params[:id]
     
+    unless ticket_id.match?(/\AT-\d{5}\z/)
+      return render json: { error: "Invalid ticket ID format" }, status: :bad_request
+    end
+    ticket = TicketStore.find(ticket_id)
+    unless ticket
+      return render json: { error: "Ticket not found" }, status: :not_found
+    end
+
+    ticket_params = params.require(:ticket).permit(:closed_on, :estimated_hours)
+
+    if ticket_params.key?(:estimated_hours)
+      unless ticket_params[:estimated_hours].match?(/\A-?\d+(\.\d)?\z/)
+        return render json: { error: "Invalid hours format" }, status: :bad_request
+      end
+
+      hours = Float(ticket_params[:estimated_hours]) rescue nil
+      if hours.nil? || hours < 0 || hours > 80
+        return render json: { error: "Hours out of range (0-80)" }, status: :bad_request
+      end
+    end
+
+    if ticket_params.key?(:closed_on)
+      if ticket_params[:closed_on].present?
+        begin
+          close_date = Date.parse(ticket_params[:closed_on])
+          
+          opened_date = ticket.opened_date
+            
+            if opened_date > close_date
+              return render json: { error: "Opened date cannot be after close date" }, status: :bad_request
+            end
+          
+        rescue ArgumentError, TypeError
+          return render json: { error: "Invalid closed_on date format" }, status: :bad_request
+        end
+      end
+    end
+
+    TicketStore.update(ticket, ticket_params)
+    render json: ticket, status: :ok
   end
 
 def destroy

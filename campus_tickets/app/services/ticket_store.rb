@@ -26,6 +26,9 @@ class TicketStore
       true
     end
 
+    def update(ticket, params)
+        ticket.merge!(params.symbolize_keys)
+    end
 
     def accepted
       @accepted ||= 0
