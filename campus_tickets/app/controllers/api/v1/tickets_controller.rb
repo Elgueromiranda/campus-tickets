@@ -9,9 +9,9 @@ class Api::V1::TicketsController < ApplicationController
   TICKET_REGEX = /^T-\d{5}$/
   PRIORITY = ["High", "Normal", "Low"]
   CATEGORY = ["Access", "Technology", "Comfort"]
-  ZONE = ["North", "Central", "South"]
-
-
+  ZONES = ["North", "Central", "South"]
+  VALID_STATUSES = ["open" , "closed"]
+  VALID_SORTS = ["hours-desc"]
   def initialize
     @csv_data = [] 
   end
@@ -59,8 +59,8 @@ class Api::V1::TicketsController < ApplicationController
         end
 
         if row[6].nil?
-          unless ZONE.include?(row[1])
-            errors << { ticket_id: row[0], reason: "Invalid ZONE: #{row[1]}" }
+          unless ZONES.include?(row[1])
+            errors << { ticket_id: row[0], reason: "Invalid ZONES: #{row[1]}" }
             next
           end
           unless CATEGORY.include?(row[2])
@@ -112,8 +112,8 @@ class Api::V1::TicketsController < ApplicationController
             errors << { ticket_id: row[0], reason: "Hours out of range (0-80)" }
             next
           end
-          unless ZONE.include?(row[1])
-            errors << { ticket_id: row[0], reason: "Invalid ZONE: #{row[1]}" }
+          unless ZONES.include?(row[1])
+            errors << { ticket_id: row[0], reason: "Invalid ZONES: #{row[1]}" }
             next
           end
           unless CATEGORY.include?(row[2])
@@ -173,7 +173,6 @@ class Api::V1::TicketsController < ApplicationController
 
     TicketStore.accepted = row_count - errors.length
     TicketStore.refused = errors.length
-    TicketStore.sort
 
     if records.any?
       response.set_header("Location", "/api/tickets")
@@ -186,8 +185,8 @@ class Api::V1::TicketsController < ApplicationController
 
     zone = params[:zone]
     status = params[:status]
-    # 1. Validate ZONE if present
-    if zone.present? && !VALID_ZONES.include?(zone)
+    # 1. Validate ZONES if present
+    if zone.present? && !ZONES.include?(zone)
       return render json: { error: "Unknown zone" }, status: :bad_request
     end
 
@@ -197,11 +196,11 @@ class Api::V1::TicketsController < ApplicationController
     end
 
     if params[:zone].present?
-      tickets = tickets.select { |t| t[:zone] == params[:zone] }
+      tickets = tickets.select { |t| t["zone"] == params[:zone] }
     end
 
     if params[:status].present?
-      tickets = tickets.select { |t| t[:status] == params[:status] }
+      tickets = tickets.select { |t| t["status"] == params[:status] }
     end
 
     if params[:search].present?
@@ -222,11 +221,11 @@ class Api::V1::TicketsController < ApplicationController
     matching = tickets.length
 
     open_tickets = tickets.select do |t|
-      t[:closed_on].blank?
+      t["closed_on"].blank?
     end
 
      overdue_tickets = open_tickets.select do |t|
-        t[:opened_on].to_date > overdue_cutoff
+        t["opened_on"].to_date > overdue_cutoff
       end
 
     open_tickets_w_hours = open_tickets.reject { |t| t[:estimated_hours].nil? }  
@@ -242,7 +241,7 @@ class Api::V1::TicketsController < ApplicationController
 
 
   by_zone = ["North", "Central", "South"].each_with_object({}) do |zone, hash|
-    zone_tickets = tickets.select { |t| t[:zone] == zone }
+    zone_tickets = tickets.select { |t| t["zone"] == zone }
     hash[zone] = build_metrics(zone_tickets, overdue_cutoff)
   end
 
@@ -258,8 +257,8 @@ class Api::V1::TicketsController < ApplicationController
 
   def build_metrics(zone_tickets, overdue_cutoff)
   matching = zone_tickets.length
-  open_tickets = zone_tickets.select { |t| t[:closed_on].blank? }
-  overdue_tickets = open_tickets.select { |t| t[:opened_on].to_date > overdue_cutoff }
+  open_tickets = zone_tickets.select { |t| t["closed_on"].blank? }
+  overdue_tickets = open_tickets.select { |t| t["opened_on"].to_date > overdue_cutoff }
   open_tickets_w_hours = open_tickets.reject { |t| t[:estimated_hours].nil? }
   estimated_hours = open_tickets_w_hours.sum { |t| t[:estimated_hours].to_f }
 
@@ -282,7 +281,7 @@ end
     sort = params[:sort]
     page = params[:page]
     # 1. Validate ZONE if present
-    if zone.present? && !VALID_ZONES.include?(zone)
+    if zone.present? && !ZONES.include?(zone)
       return render json: { error: "Unknown zone" }, status: :bad_request
     end
 
@@ -303,13 +302,17 @@ end
       end
     end
 
-    if params[:zone].present?
-      tickets = tickets.select { |t| t[:zone] == params[:zone] }
-    end
+    tickets = tickets.select { |t| t["zone"] == zone } if zone.present?
 
-    if params[:status].present?
-      tickets = tickets.select { |t| t[:status] == params[:status] }
-    end
+
+      if status.present?
+        case status
+        when "open"
+          tickets = tickets.select { |t| t["closed_on"].blank? }
+        when "closed"
+          tickets = tickets.select { |t| !t["closed_on"].blank? }
+        end
+      end
 
     if params[:search].present?
       query = params[:search].to_s.strip
@@ -321,21 +324,18 @@ end
         summary.match?(regex)
       end
     end
-
-    if params[:sort]
-      tickets.sort_by! { |t| t[:estimated_hours] ? -t[:estimated_hours] : 0 }
-    end
+    matching_count = tickets.size
 
     page = params[:page].present? ? params[:page].to_i : 1
-  matching_count = tickets.size
   total_pages = matching_count > 0 ? (matching_count.to_f / 50).ceil : 1
 
-  # Slice items for the requested page
-  paginated_tickets = tickets.drop((page - 1) * 50).take(50)
+if sort == "hours-desc"
+  tickets = tickets.sort_by { |t| -(t["estimated_hours"] || 0).to_f }
+end
 
   # 5. Render exact success JSON structure
   render json: {
-    items: paginated_tickets,
+    items: tickets,
     page: page,
     pageSize: 50,
     matchingCount: matching_count,

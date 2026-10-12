@@ -8,7 +8,7 @@ class TicketStore
     end
 
     def all
-      tickets
+      tickets.sort_by! { |t| t[:opened_on] }
     end
 
     def find(id)
@@ -44,10 +44,6 @@ class TicketStore
 
     def refused=(value)
       @refused = value
-    end
-
-    def sort
-      tickets.sort_by! { |t| t[:opened_on] }
     end
 
     private
