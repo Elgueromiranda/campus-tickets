@@ -1,11 +1,13 @@
 require "csv"
 class Api::V1::TicketsController < ApplicationController
+  VERSION = "V1"
   EXPECTED_HEADERS = ["ticket_id", "zone", "category", "priority", "opened_on", "closed_on", "estimated_hours", "summary"].freeze
   ALLOWED_CONTENT_TYPES = ['text/csv'].freeze
   SANITIZER = Rails::HTML5::SafeListSanitizer.new
   MAX_ROWS = 10000
   CSV_INJ_VALIDATION = /\A[\u0000-\u001F\s]*[=+\-@]/
   TICKET_REGEX = /^T-\d{5}$/
+
 
   def initialize
     @csv_data = [] 
@@ -183,7 +185,7 @@ class Api::V1::TicketsController < ApplicationController
         render json: TicketStore.all  
   end
 
-  def create
+  def index
     data_file = params[:path]
     file_path = Rails.root.join("db", data_file)
 
@@ -209,6 +211,15 @@ def destroy
     else
       head :not_found  # Returns 404 for unknown id
     end
+  end
+
+
+def health_check
+    render json: {
+      version: VERSION,
+      acceptedCount: TicketStore.accepted,
+      rejectedCount: TicketStore.refused
+    }, status: :ok
   end
 
   private

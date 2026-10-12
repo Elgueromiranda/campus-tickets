@@ -2,11 +2,13 @@ class TicketStore
   class << self
 
     def reset!
-      @tickets = []
+      tickets.clear
+      @accepted = 0
+      @refused = 0
     end
 
     def all
-      @tickets
+      tickets
     end
 
     def find(id)
@@ -22,6 +24,14 @@ class TicketStore
       return false unless ticket
       tickets.delete(ticket)    
       true
+    end
+
+    def accepted
+      @accepted ||= 0
+    end
+
+    def refused
+      @refused ||= 0
     end
 
     private
