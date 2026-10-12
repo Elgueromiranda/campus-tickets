@@ -181,22 +181,29 @@ class Api::V1::TicketsController < ApplicationController
   end
 
   def summary
-        render json: @csv_data  
   end
 
   def show
-        render json: TicketStore.all  
+    ticket_id = params[:id]
+
+    # Validate ID format: "T-" followed by exactly 5 digits
+    unless ticket_id.match?(/\AT-\d{5}\z/)
+      render json: { error: "Invalid ticket ID format" }, status: :bad_request
+      return
+    end
+
+    # Find the ticket by its ID (adjust this to match your data source/model)
+    ticket = TicketStore.find(ticket_id)
+
+    if ticket
+      render json: ticket, status: :ok
+    else
+      render json: { error: "Ticket not found" }, status: :not_found
+    end
   end
 
   def index
-    data_file = params[:path]
-    file_path = Rails.root.join("db", data_file)
-
-    @csv_data = CSV.read(file_path, headers: true)
-
-    unless @csv_data.headers == EXPECTED_HEADERS
-    raise "Invalid or missing headers. Expected #{EXPECTED_HEADERS}, got #{@csv_data.headers}"
-    end
+ 
   end
 
   def update
