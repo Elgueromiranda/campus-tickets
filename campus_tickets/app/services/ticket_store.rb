@@ -1,5 +1,6 @@
 class TicketStore
   class << self
+
     def reset!
       @tickets = []
     end

@@ -11,7 +11,7 @@ class Api::V1::TicketsController < ApplicationController
     @csv_data = [] 
   end
 
-  def index
+  def create
     if params[:file].blank?
       params[:file] = ActionDispatch::Http::UploadedFile.new(
                     tempfile: File.new(Rails.root.join("db", "campus-tickets.csv")),
@@ -198,8 +198,17 @@ class Api::V1::TicketsController < ApplicationController
     
   end
 
-  def destroy
-    
+def destroy
+    # Note: If your :ticket_number is stored as an Integer, use params[:id].to_i
+    ticket_id = params[:id] 
+    ticket = TicketStore.find(ticket_id)
+
+    if ticket
+      TicketStore.destroy(ticket_id)
+      head :no_content # Returns 204 with no body
+    else
+      head :not_found  # Returns 404 for unknown id
+    end
   end
 
   private
