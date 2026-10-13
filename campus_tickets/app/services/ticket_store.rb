@@ -8,11 +8,14 @@ class TicketStore
     end
 
     def all
-      tickets.sort_by! { |t| t["opened_on"] }
+      tickets.sort_by do |t|
+        opened_on = t[:opened_on] || t["opened_on"] || ""
+        opened_on.to_s
+      end
     end
 
     def find(id)
-      tickets.find { |t| t["ticket_id"] == id }   
+      tickets.find { |t| t["ticket_id"] == id }
     end
 
     def add(ticket_attrs)
@@ -27,7 +30,7 @@ class TicketStore
     end
 
     def update(ticket, params)
-        ticket.merge!(params.symbolize_keys)
+      ticket.merge!(params.symbolize_keys)
     end
 
     def accepted
@@ -39,7 +42,7 @@ class TicketStore
     end
 
     def accepted=(value)
-        @accepted = value
+      @accepted = value
     end
 
     def refused=(value)

@@ -223,8 +223,8 @@ class Api::V1::TicketsController < ApplicationController
 
   if params[:search].present?
     query = params[:search].strip
-    regex = /\b#{Regexp.escape(query)}\b/i
-    tickets = tickets.select { |t| t["summary"].to_s.match?(regex) }
+    pattern = Regexp.new(Regexp.escape(query), Regexp::IGNORECASE)
+    tickets = tickets.select { |t| "#{t["ticket_id"]} #{t["summary"].to_s}".match?(pattern) }
   end
 
   overdue_cutoff = Date.parse("2026-04-01") - 14
@@ -308,12 +308,11 @@ end
 
     if params[:search].present?
       query = params[:search].to_s.strip
-      # Escapes user input so special regex chars don't crash the app
-      regex = /\b#{Regexp.escape(query)}\b/i
-      
+      pattern = Regexp.new(Regexp.escape(query), Regexp::IGNORECASE)
+
       tickets = tickets.select do |t|
-        summary = t[:summary] || t["summary"] || ""
-        summary.match?(regex)
+        searchable_text = "#{t["ticket_id"]} #{t[:summary] || t["summary"] || ""}"
+        searchable_text.match?(pattern)
       end
     end
     matching_count = tickets.size
