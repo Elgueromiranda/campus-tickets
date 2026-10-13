@@ -1,4 +1,13 @@
-export function WorkloadSection({ records = [], summary, filter, isLoading }) {
+import type { SummaryResponse, Ticket } from '../api/client';
+
+interface WorkloadSectionProps {
+  records?: Ticket[];
+  summary?: SummaryResponse | null;
+  filter?: unknown;
+  isLoading?: boolean;
+}
+
+export function WorkloadSection({ records = [], summary, filter, isLoading }: WorkloadSectionProps) {
   // Work with server-side summary if available; otherwise fall back to computing from `records`.
   const targetDate = new Date("2026-03-19");
 
@@ -12,7 +21,7 @@ export function WorkloadSection({ records = [], summary, filter, isLoading }) {
 
   // Build a fully-computed row for one zone.
   // If the server returned a summary, use it. `summary.byZone` keys are capitalized.
-  const buildRow = (zoneKey) => {
+  const buildRow = (zoneKey: string) => {
     const zoneLabel = zoneKey[0].toUpperCase() + zoneKey.slice(1);
     if (summary && summary.byZone && summary.byZone[zoneLabel]) {
       const z = summary.byZone[zoneLabel];
