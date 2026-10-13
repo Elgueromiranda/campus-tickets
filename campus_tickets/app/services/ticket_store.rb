@@ -8,7 +8,7 @@ class TicketStore
     end
 
     def all
-      tickets.sort_by! { |t| t[:opened_on] }
+      tickets.sort_by! { |t| t["opened_on"] }
     end
 
     def find(id)

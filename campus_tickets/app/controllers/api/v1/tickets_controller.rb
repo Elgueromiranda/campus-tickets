@@ -323,6 +323,8 @@ end
 
 if sort == "hours-desc"
   tickets = tickets.sort_by { |t| -(t["estimated_hours"] || 0).to_f }
+else
+  tickets = tickets.sort_by { |t| (t["opened_on"] || "").to_s }
 end
 
   # 5. Render exact success JSON structure
