@@ -1,15 +1,18 @@
 import React, { useState } from 'react'
 import Papa from 'papaparse'
 import { createFileRoute } from '@tanstack/react-router'
+
+import { apiClient as api } from '../api/client';
+
 import { Filter } from './filter'
 import { WorkloadSection } from './workload'
 import { TicketsSection } from './tickets'
 import { Temporal } from 'temporal-polyfill';
 import DOMPurify from 'dompurify';
-// import { sourceMapsEnabled } from 'process'
-// import { SourceTextModule } from 'vm'
+import { listTickets, getSummary, createTicket, updateTicket, deleteTicket } from '../api/client';
+import { ApiError } from '../api/client';
 
-function isValidDate(date) {
+function isValidDate(date: Date) {
   return date instanceof Date && !Number.isNaN(date.valueOf());
 }
 
@@ -42,7 +45,6 @@ const parsePriority = (priorityStr: string): number => {
   }
 }
 
-
 const mapTicketRows = (rows: string[][]): TicketRow[] =>
   rows.map((row) => ({
     ticketId: row[0] || '',
@@ -56,8 +58,17 @@ const mapTicketRows = (rows: string[][]): TicketRow[] =>
   }))
 
 export const Route = createFileRoute('/')({
+  loader: async () => {
+    const res = await api.get('/api/healthz', {
+      headers: { 'X-Request-Id': crypto.randomUUID() },
+    });
+    return {
+      data: res.data,
+      requestId: res.headers['x-request-id'],
+    };
+  },
   component: HomePage,
-})
+});
 
 function HomePage() {
   const [file, setFile] = useState<File | null>(null)
@@ -74,82 +85,76 @@ function HomePage() {
     sort: "oldest"
   });
   const MAX_ROWS = 10000
-const handleFilterChange = (key: string, value: string): void => {
-  // Don't include 'reset' in the filter object itself
-  const { reset, ...currentFilter } = filter;
-  
-  const updatedFilter = {
-    ...currentFilter,
-    [key]: value
-  };
 
-  // Explicit reset check via the key/value
-  const isReset = key === 'reset' || value === 'reset';
-  const isDefaultFilter = 
-    updatedFilter.search === '' &&
-    updatedFilter.zone === 'all' &&
-    updatedFilter.status === 'all' &&
-    updatedFilter.sort === 'oldest';
+  const handleFilterChange = (key: string, value: string): void => {
+    const { reset, ...currentFilter } = filter;
+    
+    const updatedFilter = {
+      ...currentFilter,
+      [key]: value
+    };
 
-  if (isReset || isDefaultFilter) {
-    setFilteredRecords(csvRecords);
-    setFilter({
-      search: '',
-      zone: 'all',
-      status: 'all',
-      sort: "oldest"
-    });
-    return; // Don't forget to return!
-  }
+    const isReset = key === 'reset' || value === 'reset';
+    const isDefaultFilter = 
+      updatedFilter.search === '' &&
+      updatedFilter.zone === 'all' &&
+      updatedFilter.status === 'all' &&
+      updatedFilter.sort === 'oldest';
 
-  let result = [...csvRecords];
-
-  // Apply zone filter
-  if (["north", "central", "south"].includes(updatedFilter.zone)) {
-    result = result.filter(record => record.zone === updatedFilter.zone);
-  }
-
-  // Apply status filter
-  if (updatedFilter.status === "open") {
-    result = result.filter(record => !record.closeOn);
-  } else if (updatedFilter.status === "closed") {
-    result = result.filter(record => !!record.closeOn);
-  }
-
-  // Apply search filter
-  if (updatedFilter.search && updatedFilter.search.trim().length > 0) {
-    const query = updatedFilter.search.trim();
-    const queryUpper = query.toUpperCase();
-    const queryLower = query.toLowerCase();
-
-    let matches = result.filter(item =>
-      item.ticketId && item.ticketId.toUpperCase().includes(queryUpper)
-    );
-
-    if (matches.length === 0) {
-      matches = result.filter(item =>
-        item.summary && item.summary.toLowerCase().includes(queryLower)
-      );
+    if (isReset || isDefaultFilter) {
+      setFilteredRecords(csvRecords);
+      setFilter({
+        search: '',
+        zone: 'all',
+        status: 'all',
+        sort: "oldest"
+      });
+      return;
     }
 
-    result = matches;
-  }
+    let result = [...csvRecords];
 
-  // Apply sort
-  if (updatedFilter.sort === "priority") {
-    result.sort((a, b) => a.priority - b.priority);
-  }
+    if (["north", "central", "south"].includes(updatedFilter.zone)) {
+      result = result.filter(record => record.zone === updatedFilter.zone);
+    }
 
-  setFilteredRecords(result);
-  setFilter(updatedFilter); // ⚠️ Don't forget to persist the filter state!
-};
+    if (updatedFilter.status === "open") {
+      result = result.filter(record => !record.closeOn);
+    } else if (updatedFilter.status === "closed") {
+      result = result.filter(record => !!record.closeOn);
+    }
+
+    if (updatedFilter.search && updatedFilter.search.trim().length > 0) {
+      const query = updatedFilter.search.trim();
+      const queryUpper = query.toUpperCase();
+      const queryLower = query.toLowerCase();
+
+      let matches = result.filter(item =>
+        item.ticketId && item.ticketId.toUpperCase().includes(queryUpper)
+      );
+
+      if (matches.length === 0) {
+        matches = result.filter(item =>
+          item.summary && item.summary.toLowerCase().includes(queryLower)
+        );
+      }
+
+      result = matches;
+    }
+
+    if (updatedFilter.sort === "priority") {
+      result.sort((a, b) => a.priority - b.priority);
+    }
+
+    setFilteredRecords(result);
+    setFilter(updatedFilter);
+  };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = event.target.files
     if (!fileList || fileList.length === 0) return
 
     const file = fileList[0]
-
 
     if (file.size > 5242880) {
       alert(`File is too large. Maximum allowed size is 5 MiB.`)
@@ -245,12 +250,10 @@ const handleFilterChange = (key: string, value: string): void => {
           parser.abort()
         }
       },
-    complete: function () {
-        console.log(records)
+      complete: function () {
         const mappedTickets: TicketRow[] = mapTicketRows(records)
         .filter((ticket) => Boolean(ticket.openedOn))
         .sort((a, b) => a.openedOn.localeCompare(b.openedOn));
-         console.log(mappedTickets)
         setRejectedCount(rejectedRows)
         setIsTruncated(truncatedFlag)
         setCsvRecords(mappedTickets)
@@ -259,7 +262,6 @@ const handleFilterChange = (key: string, value: string): void => {
         setStatusMessage(
           `Loaded ${file.name}: ${records.length.toLocaleString()} accepted, ${rejectedRows.toLocaleString()} rejected.`,
         )
-        console.log(`Ingested ${records.length} rows.`)
       },
       error: function (error: Error) {
         console.error('Error parsing CSV:', error)
@@ -267,8 +269,6 @@ const handleFilterChange = (key: string, value: string): void => {
       },
     })
   }
-
-
 
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
@@ -324,7 +324,6 @@ const handleFilterChange = (key: string, value: string): void => {
             </div>
           </div>
 
-
           {!file && (
             <div className="space-y-1.5 text-sm">
               <p className="text-slate-600">{statusMessage}</p>
@@ -333,35 +332,27 @@ const handleFilterChange = (key: string, value: string): void => {
 
           {file && !isProcessing && (
             <div className="space-y-1.5 text-sm">
-              {file && !isProcessing ? (
-                <>
-                  <p className="text-slate-600">{statusMessage}</p>
-                  <hr className="border-t border-slate-200" />
-                  <div className="text-slate-900">
-                    <span className="font-semibold">Active dataset:</span>{' '}
-                    {file.name}
-                    <div className="font-medium text-slate-800">
-                      {csvRecords.length.toLocaleString()} accepted / {rejectedCount.toLocaleString()} rejected
-                    </div>
-                  </div>
+              <p className="text-slate-600">{statusMessage}</p>
+              <hr className="border-t border-slate-200" />
+              <div className="text-slate-900">
+                <span className="font-semibold">Active dataset:</span>{' '}
+                {file.name}
+                <div className="font-medium text-slate-800">
+                  {csvRecords.length.toLocaleString()} accepted / {rejectedCount.toLocaleString()} rejected
+                </div>
+              </div>
 
-                  {isTruncated && (
-                    <p className="mt-2 font-medium text-amber-600">
-                      ⚠️ File exceeded 10,000 rows. The extra rows were automatically discarded.
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p className="text-slate-600">{statusMessage}</p>
+              {isTruncated && (
+                <p className="mt-2 font-medium text-amber-600">
+                  ⚠️ File exceeded 10,000 rows. The extra rows were automatically discarded.
+                </p>
               )}
             </div>
           )}
-
-
       </section>
 
       <Filter handleFilterChange={handleFilterChange} />
-      <WorkloadSection  records={filteredRecords} filter={filter.zone} />
+      <WorkloadSection records={filteredRecords} filter={filter.zone} />
       <TicketsSection records={filteredRecords} />
 
       <footer className="space-y-1 border-t border-slate-200 pt-4 text-xs text-slate-600 sm:text-sm">
@@ -375,5 +366,3 @@ const handleFilterChange = (key: string, value: string): void => {
     </main>
   )
 }
-
-
