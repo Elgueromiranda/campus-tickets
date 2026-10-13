@@ -41,14 +41,14 @@ class Api::V1::TicketsController < ApplicationController
     if params[:file].blank?
       # Only seed from CSV if the store is empty to prevent duplicate accumulation!
       if TicketStore.all.empty?
-        csv_path = Rails.root.join("db", "verification.csv")
-        tmp = Tempfile.new(["verification", ".csv"])
+        csv_path = Rails.root.join("db", "campus-tickets.csv")
+        tmp = Tempfile.new(["campus-tickets", ".csv"])
         tmp.write(File.read(csv_path))
         tmp.rewind
 
         params[:file] = ActionDispatch::Http::UploadedFile.new(
           tempfile: tmp,
-          filename: "verification.csv",
+          filename: "campus-tickets.csv",
           type: "text/csv"
         )
       else
@@ -207,7 +207,14 @@ class Api::V1::TicketsController < ApplicationController
     TicketStore.refused = errors.length
 
     if records.any?
-      response.set_header("Location", "/api/tickets")
+      # If a single ticket was created, set Location to the specific resource URL.
+      if records.length == 1
+        response.set_header("Location", "/api/tickets/#{records.first['ticket_id']}")
+      else
+        # Multiple records: point to the collection
+        response.set_header("Location", "/api/tickets")
+      end
+
       render json: { tickets: records.map { |r| r.merge("url" => "/api/tickets/#{r['ticket_id']}") } }, status: :created
     end
   end
