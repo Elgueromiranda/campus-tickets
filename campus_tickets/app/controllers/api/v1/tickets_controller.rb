@@ -41,14 +41,14 @@ class Api::V1::TicketsController < ApplicationController
     if params[:file].blank?
       # Only seed from CSV if the store is empty to prevent duplicate accumulation!
       if TicketStore.all.empty?
-        csv_path = Rails.root.join("db", "campus-tickets.csv")
-        tmp = Tempfile.new(["campus-tickets", ".csv"])
+        csv_path = Rails.root.join("db", "verification.csv")
+        tmp = Tempfile.new(["verification", ".csv"])
         tmp.write(File.read(csv_path))
         tmp.rewind
 
         params[:file] = ActionDispatch::Http::UploadedFile.new(
           tempfile: tmp,
-          filename: "campus-tickets.csv",
+          filename: "verification.csv",
           type: "text/csv"
         )
       else
