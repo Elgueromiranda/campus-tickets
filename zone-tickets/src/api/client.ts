@@ -122,7 +122,6 @@ export interface TicketListResponse {
 
 // --- Validators ---
 
-
 function validateTicket(t: any): Ticket {
   let hours = t.estimated_hours;
   
@@ -186,11 +185,21 @@ export async function getTicket(id: string | number, signal?: AbortSignal): Prom
   }
 }
 
-export async function createTicket(payload: Partial<Ticket>): Promise<{ ticket: Ticket; location: string | null }> {
+export async function createTicket(payload: Partial<Ticket>, signal?: AbortSignal): Promise<{ ticket: Ticket | null; location: string | null }> {
   try {
-    const response = await apiClient.post('/api/tickets', payload);
+    const response = await apiClient.post('/api/tickets', payload, { signal });
     const location = response.headers['location'] || null;
+
+    // Safely handle 204 No Content or empty responses (e.g. store initialization/seeding)
+    if (response.status === 204 || !response.data || (typeof response.data === 'string' && response.data.trim() === '')) {
+      return { ticket: null, location };
+    }
+
     const rawTicket = response.data.tickets?.[0] || response.data.ticket || response.data;
+    if (!rawTicket) {
+      return { ticket: null, location };
+    }
+
     const ticket = validateTicket(rawTicket);
     return { ticket, location };
   } catch (err) {
@@ -198,18 +207,26 @@ export async function createTicket(payload: Partial<Ticket>): Promise<{ ticket: 
   }
 }
 
-export async function updateTicket(id: string | number, payload: Partial<Ticket>): Promise<Ticket> {
+export async function initializeServerStore(signal?: AbortSignal): Promise<void> {
   try {
-    const response = await apiClient.patch(`/api/tickets/${id}`, { ticket: payload });
+    await createTicket({}, signal);
+  } catch (err) {
+    throw toApiError(err);
+  }
+}
+
+export async function updateTicket(id: string | number, payload: Partial<Ticket>, signal?: AbortSignal): Promise<Ticket> {
+  try {
+    const response = await apiClient.patch(`/api/tickets/${id}`, { ticket: payload }, { signal });
     return validateTicket(response.data);
   } catch (err) {
     throw toApiError(err);
   }
 }
 
-export async function deleteTicket(id: string | number): Promise<void> {
+export async function deleteTicket(id: string | number, signal?: AbortSignal): Promise<void> {
   try {
-    await apiClient.delete(`/api/tickets/${id}`);
+    await apiClient.delete(`/api/tickets/${id}`, { signal });
   } catch (err) {
     throw toApiError(err);
   }

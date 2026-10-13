@@ -1,23 +1,17 @@
 import React, { useState, useEffect } from 'react'
-import Papa from 'papaparse'
 import { createFileRoute } from '@tanstack/react-router'
 import { 
   listTickets, 
   getSummary, 
-  createTicket, 
-  updateTicket, 
-  deleteTicket, 
+  createTicket,
   checkHealth,
   toApiError,
-  type Ticket,
   type SummaryResponse,
   type TicketListResponse
 } from '../api/client';
 import { Filter } from './filter'
 import { WorkloadSection } from './workload'
 import { TicketsSection } from './tickets'
-import { Temporal } from 'temporal-polyfill';
-import DOMPurify from 'dompurify';
 
 export const Route = createFileRoute('/')({
   loader: async () => {
@@ -50,27 +44,25 @@ function HomePage() {
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadServerData() {
+    async function initializeAndLoad() {
       setIsLoading(true);
       setErrorMessage(null);
 
       try {
-        const queryParams: Record<string, any> = {
-          page: page,
-        };
+        // 1. Trigger the POST request with empty body so the Rails backend seeds from campus-tickets.csv
+        await createTicket({}, controller.signal);
 
+        // 2. Then fetch the list and summary right after
+        const queryParams: Record<string, any> = { page };
         if (filter.search && filter.search.trim().length > 0) {
           queryParams.search = filter.search.trim();
         }
-
         if (filter.zone && filter.zone !== '') {
           queryParams.zone = filter.zone;
         }
-
         if (filter.status && filter.status !== '') {
           queryParams.status = filter.status;
         }
-
         if (filter.sort && filter.sort !== '') {
           queryParams.sort = filter.sort;
         }
@@ -94,7 +86,7 @@ function HomePage() {
       }
     }
 
-    loadServerData();
+    initializeAndLoad();
 
     return () => {
       controller.abort();
