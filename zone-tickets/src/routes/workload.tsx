@@ -1,48 +1,46 @@
-export function WorkloadSection({ records, matching, filter }) {
-  const open = records.filter(record => !record.closeOn);
-
+export function WorkloadSection({ records = [], summary, filter, isLoading }) {
+  // Work with server-side summary if available; otherwise fall back to computing from `records`.
   const targetDate = new Date("2026-03-19");
-  const overdue = open.filter(item => new Date(item.openedOn).getTime() < targetDate.getTime());
-
-  const estimatedTickets = open.filter(record => record.estimatedHours);
-
-  let estimatedHours = 0;
-  for (const obj of estimatedTickets) {
-    estimatedHours += parseFloat(obj.estimatedHours) || 0;
-  }
-
-  const matchingSource = matching ?? records;
-
-  const rowDate = new Date("2026-03-19");
 
   const defaultRow = {
-    matching: "0",
-    open: "0",
-    overdue: "0",
-    known: "0",
+    matching: 0,
+    open: 0,
+    overdue: 0,
+    known: 0,
     estimate: "No open tickets; coverage N/A",
   };
 
   // Build a fully-computed row for one zone.
+  // If the server returned a summary, use it. `summary.byZone` keys are capitalized.
   const buildRow = (zoneKey) => {
-    const zoneMatching = matchingSource.filter(r => r.zone === zoneKey);
-    const zoneOpen = open.filter(r => r.zone === zoneKey);
-    const zoneOverdue = zoneOpen.filter(
-      r => new Date(r.openedOn).getTime() < rowDate.getTime()
-    );
+    const zoneLabel = zoneKey[0].toUpperCase() + zoneKey.slice(1);
+    if (summary && summary.byZone && summary.byZone[zoneLabel]) {
+      const z = summary.byZone[zoneLabel];
+      return {
+        matching: z.matching ?? 0,
+        open: z.open_tickets ?? 0,
+        overdue: z.overdue_tickets ?? 0,
+        known: z.estimated_hours ?? 0,
+        estimate: z.summary ?? defaultRow.estimate,
+      };
+    }
+
+    // Fallback: compute from records using snake_case fields returned by the API.
+    const zoneOpen = records.filter(r => r.zone === zoneKey && !r.closed_on);
+    const zoneOverdue = zoneOpen.filter(r => new Date(r.opened_on).getTime() < targetDate.getTime());
     const zoneKnownHours = zoneOpen
-      .filter(r => r.estimatedHours)
-      .reduce((sum, r) => sum + (parseFloat(r.estimatedHours) || 0), 0);
-    const zoneEstimatedCount = zoneOpen.filter(r => r.estimatedHours).length;
+      .filter(r => r.estimated_hours !== null && r.estimated_hours !== undefined)
+      .reduce((sum, r) => sum + (parseFloat(String(r.estimated_hours)) || 0), 0);
+    const zoneEstimatedCount = zoneOpen.filter(r => r.estimated_hours !== null && r.estimated_hours !== undefined).length;
 
     return {
-      matching: zoneMatching.length,
+      matching: records.filter(r => r.zone === zoneKey).length,
       open: zoneOpen.length,
       overdue: zoneOverdue.length,
       known: zoneKnownHours,
       estimate:
         zoneOpen.length === 0
-          ? "No open tickets; coverage N/A"
+          ? defaultRow.estimate
           : `${zoneEstimatedCount} of ${zoneOpen.length} open tickets estimated; ${zoneOpen.length - zoneEstimatedCount} unknown.`,
     };
   };
@@ -79,24 +77,24 @@ export function WorkloadSection({ records, matching, filter }) {
       <div className="grid grid-cols-2 gap-6 pt-1 md:grid-cols-4">
         <div>
           <p className="text-xs font-medium text-slate-600">Matching tickets</p>
-          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{matchingSource.length}</p>
+          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{summary?.metrics?.matching ?? records.length}</p>
         </div>
         <div>
           <p className="text-xs font-medium text-slate-600">Open tickets</p>
-          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{open.length}</p>
+          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{summary?.metrics?.open_tickets ?? records.filter(r => !r.closed_on).length}</p>
         </div>
         <div>
           <p className="text-xs font-medium text-slate-600">Overdue open</p>
-          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{overdue.length}</p>
+          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{summary?.metrics?.overdue_tickets ?? records.filter(r => !r.closed_on && new Date(r.opened_on).getTime() < targetDate.getTime()).length}</p>
         </div>
         <div>
           <p className="text-xs font-medium text-slate-600">Known open hours</p>
-          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{estimatedHours}</p>
+          <p className="mt-1 text-3xl font-bold text-[#0f2d4a] tabular-nums">{summary?.metrics?.estimated_hours ?? records.filter(r => !r.closed_on).reduce((s, r) => s + (parseFloat(String(r.estimated_hours)) || 0), 0)}</p>
         </div>
       </div>
 
       <div className="rounded border border-sky-100 bg-[#e8f1f8] px-4 py-2.5 text-xs font-normal text-slate-800 sm:text-sm">
-        {estimatedTickets.length} of {open.length} open tickets estimated; {open.length - estimatedTickets.length} unknown.
+        {summary ? summary.metrics.summary : `${records.filter(r => !r.closed_on && r.estimated_hours !== null && r.estimated_hours !== undefined).length} of ${records.filter(r => !r.closed_on).length} open tickets estimated; ${records.filter(r => !r.closed_on).length - records.filter(r => !r.closed_on && r.estimated_hours !== null && r.estimated_hours !== undefined).length} unknown.`}
       </div>
 
       <div className="space-y-2 pt-2">

@@ -40,7 +40,7 @@ export const apiClient = axios.create({
   },
 });
 
-// Request interceptor to add X-Request-Id
+// Request interceptor: adds X-Request-Id
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const requestId = crypto.randomUUID();
   config.headers.set('X-Request-Id', requestId);
@@ -57,7 +57,7 @@ export function toApiError(error: unknown): ApiError {
 
     if (!error.response) {
       if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
-        return new ApiError('timeout', 'Request timed out. Please check your connection and try again.', { requestId });
+        return new ApiError('timeout', 'Request timed out. Please try again.', { requestId });
       }
       return new ApiError('network', "can't reach the server", { requestId });
     }
@@ -78,7 +78,7 @@ export function toApiError(error: unknown): ApiError {
   return new ApiError('http', error instanceof Error ? error.message : 'An unexpected error occurred.');
 }
 
-// --- Ticket & Summary Types & Endpoints ---
+// --- Types ---
 
 export interface Ticket {
   id?: string | number;
@@ -120,11 +120,26 @@ export interface TicketListResponse {
   totalPages: number;
 }
 
+// --- Validators ---
+
+
 function validateTicket(t: any): Ticket {
-  if (t.estimated_hours !== null && typeof t.estimated_hours !== 'number') {
-    throw new Error('Validation Error: estimated_hours must be a number or null');
+  let hours = t.estimated_hours;
+  
+  if (hours !== null && hours !== undefined && hours !== '') {
+    if (typeof hours === 'string' && !isNaN(Number(hours))) {
+      hours = Number(hours);
+    } else if (typeof hours !== 'number') {
+      throw new Error('Validation Error: estimated_hours must be a number or null');
+    }
+  } else {
+    hours = null;
   }
-  return t as Ticket;
+
+  return {
+    ...t,
+    estimated_hours: hours,
+  } as Ticket;
 }
 
 function validateSummary(data: any): SummaryResponse {
@@ -133,6 +148,8 @@ function validateSummary(data: any): SummaryResponse {
   }
   return data as SummaryResponse;
 }
+
+// --- Endpoint Functions (One per endpoint, using params & signals) ---
 
 export async function listTickets(query: Record<string, any>, signal?: AbortSignal): Promise<TicketListResponse> {
   try {

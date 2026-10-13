@@ -43,9 +43,9 @@ export function Filter({ handleFilterChange }: { handleFilterChange: (key: strin
             onChange={(e) => handleFilterChange( "zone", e.target.value)}
           >
             <option value="">All zones</option>
-            <option value="north">North</option>
-            <option value="central">Central</option>
-            <option value="south">South</option>
+            <option value="North">North</option>
+            <option value="Central">Central</option>
+            <option value="South">South</option>
           </select>
         </div>
 
@@ -74,7 +74,7 @@ export function Filter({ handleFilterChange }: { handleFilterChange: (key: strin
             onChange={(e) => handleFilterChange( "sort", e.target.value)}
           >
             <option value="">Oldest opening first</option>
-            <option value="priority">Priority</option>
+            <option value="hours-desc">Hours-desc</option>
           </select>
         </div>
       </div>
