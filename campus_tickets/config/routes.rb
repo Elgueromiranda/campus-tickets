@@ -1,6 +1,6 @@
 Rails.application.routes.draw do
 
-  root "/api/tickets", to: "api/v1/tickets#index"
+  get "/api/tickets", to: "api/v1/tickets#index"
   get "/api/summary", to: "api/v1/tickets#summary"
   get "/api/tickets/:id", to: "api/v1/tickets#show"
   post "/api/tickets", to: "api/v1/tickets#create"
