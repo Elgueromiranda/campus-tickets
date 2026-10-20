@@ -26,20 +26,9 @@ jobs:
           docker push zoneticketsacr.azurecr.io/campus-tickets-api:${{ github.sha }}
           docker push zoneticketsacr.azurecr.io/campus-tickets-api:latest
 
-      - name: Azure Login via Publish Profile
-        uses: azure/login@v1
+      - name: Deploy and Restart Container on Azure App Service
+        uses: azure/webapps-deploy@v3
         with:
+          app-name: 'campus-tickets-api'
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-
-      - name: Update App Service Container and Restart
-        uses: azure/CLI@v1
-        with:
-          azcliversion: latest
-          inlineScript: |
-            az webapp config container set \
-              --name campus-tickets-api \
-              --resource-group rg-zone-tickets \
-              --docker-custom-image-name zoneticketsacr.azurecr.io/campus-tickets-api:latest
-            az webapp restart \
-              --name campus-tickets-api \
-              --resource-group rg-zone-tickets
+          images: 'zoneticketsacr.azurecr.io/campus-tickets-api:${{ github.sha }}'
