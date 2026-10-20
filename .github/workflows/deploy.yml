@@ -28,14 +28,19 @@ jobs:
 
       - name: Trigger Azure App Service Container Refresh
         run: |
-          # Extract publishUrl, userName, and userPWD from the Publish Profile XML
-          PUBLISH_URL=$(echo "${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}" | grep -o 'publishUrl="[^"]*"' | head -1 | cut -d'"' -f2)
+          # Extract deployment credentials from the MSDeploy profile in the Publish Profile XML
           USER_NAME=$(echo "${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}" | grep -o 'userName="[^"]*"' | head -1 | cut -d'"' -f2)
           USER_PWD=$(echo "${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}" | grep -o 'userPWD="[^"]*"' | head -1 | cut -d'"' -f2)
 
-          # Call Azure App Service Kudu restart endpoint
-          curl -X POST -u "${USER_NAME}:${USER_PWD}" "https://${PUBLISH_URL}/api/settings" \
+          # Kudu SCM endpoint for campus-tickets-api
+          SCM_HOST="campus-tickets-api.scm.azurewebsites.net"
+
+          # 1. Update the app setting to point to the new image tag
+          curl -s -f -X POST -u "${USER_NAME}:${USER_PWD}" \
+            "https://${SCM_HOST}/api/settings" \
             -H "Content-Type: application/json" \
             -d '{"DOCKER_CUSTOM_IMAGE_NAME": "zoneticketsacr.azurecr.io/campus-tickets-api:${{ github.sha }}"}'
 
-          curl -X POST -u "${USER_NAME}:${USER_PWD}" "https://${PUBLISH_URL}/api/restart"
+          # 2. Restart the App Service container
+          curl -s -f -X POST -u "${USER_NAME}:${USER_PWD}" \
+            "https://${SCM_HOST}/api/restart"
