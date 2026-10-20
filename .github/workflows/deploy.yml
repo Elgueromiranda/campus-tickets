@@ -26,21 +26,6 @@ jobs:
           docker push zoneticketsacr.azurecr.io/campus-tickets-api:${{ github.sha }}
           docker push zoneticketsacr.azurecr.io/campus-tickets-api:latest
 
-      - name: Trigger Azure App Service Container Refresh
+      - name: Trigger Azure Webhook to Pull Latest Image
         run: |
-          # Extract deployment credentials from the MSDeploy profile in the Publish Profile XML
-          USER_NAME=$(echo "${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}" | grep -o 'userName="[^"]*"' | head -1 | cut -d'"' -f2)
-          USER_PWD=$(echo "${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}" | grep -o 'userPWD="[^"]*"' | head -1 | cut -d'"' -f2)
-
-          # Kudu SCM endpoint for campus-tickets-api
-          SCM_HOST="campus-tickets-api.scm.azurewebsites.net"
-
-          # 1. Update the app setting to point to the new image tag
-          curl -s -f -X POST -u "${USER_NAME}:${USER_PWD}" \
-            "https://${SCM_HOST}/api/settings" \
-            -H "Content-Type: application/json" \
-            -d '{"DOCKER_CUSTOM_IMAGE_NAME": "zoneticketsacr.azurecr.io/campus-tickets-api:${{ github.sha }}"}'
-
-          # 2. Restart the App Service container
-          curl -s -f -X POST -u "${USER_NAME}:${USER_PWD}" \
-            "https://${SCM_HOST}/api/restart"
+          curl -X POST "${{ secrets.AZURE_WEBHOOK_URL }}"
