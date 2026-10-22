@@ -104,7 +104,7 @@ function HomePage() {
         search: '',
         zone: '',
         status: '',
-        sort: ''
+        sort: filter.sort
       });
       setPage(1);
       return;
