@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { 
   listTickets, 
   getSummary, 
@@ -7,8 +8,6 @@ import {
   updateTicket,
   checkHealth,
   toApiError,
-  type SummaryResponse,
-  type TicketListResponse
 } from '../api/client';
 import { Filter } from './filter'
 import { WorkloadSection } from './workload'
@@ -27,6 +26,8 @@ export const Route = createFileRoute('/')({
 });
 
 function HomePage() {
+  const queryClient = useQueryClient();
+  const hasStartedSeeding = useRef(false);
   const [filter, setFilter] = useState({
     search: '',
     zone: '',
@@ -34,67 +35,74 @@ function HomePage() {
     sort: ''
   });
   const [page, setPage] = useState(1);
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const seedMutation = useMutation({
+    mutationFn: () => createTicket({}),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['tickets'] }),
+        queryClient.invalidateQueries({ queryKey: ['summary'] }),
+      ]);
+    },
+  });
 
-  // Server-driven API states
-  const [ticketList, setTicketList] = useState<TicketListResponse | null>(null);
-  const [summary, setSummary] = useState<SummaryResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  // Fetch data in useEffect with AbortController
   useEffect(() => {
-    const controller = new AbortController();
-
-    async function initializeAndLoad() {
-      setIsLoading(true);
-      setErrorMessage(null);
-
-      try {
-        // 1. Trigger the POST request with empty body so the Rails backend seeds from campus-tickets.csv
-        await createTicket({}, controller.signal);
-
-        // 2. Then fetch the list and summary right after
-        const queryParams: Record<string, any> = { page };
-        if (filter.search && filter.search.trim().length > 0) {
-          queryParams.search = filter.search.trim();
-        }
-        if (filter.zone && filter.zone !== '') {
-          queryParams.zone = filter.zone;
-        }
-        if (filter.status && filter.status !== '') {
-          queryParams.status = filter.status;
-        }
-        if (filter.sort && filter.sort !== '') {
-          queryParams.sort = filter.sort;
-        }
-
-        const [ticketsRes, summaryRes] = await Promise.all([
-          listTickets(queryParams, controller.signal),
-          getSummary(queryParams, controller.signal),
-        ]);
-
-        setTicketList(ticketsRes);
-        setSummary(summaryRes);
-      } catch (err) {
-        const apiError = toApiError(err);
-        if (apiError.kind !== 'canceled') {
-          setErrorMessage(apiError.message);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
-      }
+    if (!hasStartedSeeding.current) {
+      hasStartedSeeding.current = true;
+      seedMutation.mutate();
     }
+  }, [seedMutation.mutate]);
 
-    initializeAndLoad();
+  const getQueryParams = (includePage: boolean): Record<string, string | number> => {
+    const queryParams: Record<string, string | number> = {};
+    const search = filter.search.trim();
+    if (includePage) queryParams.page = page;
+    if (search) queryParams.search = search;
+    if (filter.zone) queryParams.zone = filter.zone;
+    if (filter.status) queryParams.status = filter.status;
+    if (filter.sort) queryParams.sort = filter.sort;
+    return queryParams;
+  };
 
-    return () => {
-      controller.abort();
-    };
-  }, [filter, page, refreshKey]);
+  const ticketsQuery = useQuery({
+    queryKey: ['tickets', page, filter],
+    queryFn: ({ signal }) => listTickets(getQueryParams(true), signal),
+    enabled: seedMutation.isSuccess,
+  });
+
+  const summaryQuery = useQuery({
+    queryKey: ['summary', filter],
+    queryFn: ({ signal }) => getSummary(getQueryParams(false), signal),
+    enabled: seedMutation.isSuccess,
+  });
+
+  const closeTicketMutation = useMutation({
+    mutationFn: ({ ticketId, closedOn }: { ticketId: string | number; closedOn: string }) =>
+      updateTicket(ticketId, { closed_on: closedOn }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['tickets'] }),
+        queryClient.invalidateQueries({ queryKey: ['summary'] }),
+      ]);
+    },
+  });
+
+  const handleTicketCreated = () => {
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['tickets'] }),
+      queryClient.invalidateQueries({ queryKey: ['summary'] }),
+    ]);
+  };
+
+  const handleCloseTicket = (ticketId: string | number) => {
+    const closedOn = new Date().toISOString().split('T')[0];
+    if (closedOn) closeTicketMutation.mutate({ ticketId, closedOn });
+  };
+
+  const ticketList = ticketsQuery.data;
+  const summary = summaryQuery.data;
+  const isLoading = seedMutation.isPending || ticketsQuery.isLoading || summaryQuery.isLoading;
+  const rawError = seedMutation.error || ticketsQuery.error || summaryQuery.error || closeTicketMutation.error;
+  const errorMessage = rawError ? toApiError(rawError).message : null;
 
   const handleFilterChange = (key: string, value: string): void => {
     const isReset = key === 'reset' || value === 'reset';
@@ -115,24 +123,6 @@ function HomePage() {
       [key]: value
     }));
     setPage(1);
-  };
-
-  const handleTicketCreated = () => {
-    setRefreshKey(k => k + 1);
-  };
-
-  const handleCloseTicket = async (ticketId: string | number) => {
-    setActionError(null);
-    try {
-      const todayStr = new Date().toISOString().split('T')[0];
-      await updateTicket(ticketId, { closed_on: todayStr });
-      setRefreshKey(k => k + 1);
-    } catch (err) {
-      const apiError = toApiError(err);
-      if (apiError.kind !== 'canceled') {
-        setActionError(apiError.message);
-      }
-    }
   };
 
   return (
@@ -173,12 +163,6 @@ function HomePage() {
         summary={summary} 
         isLoading={isLoading} 
       />
-
-      {actionError && (
-        <div className="rounded-md bg-red-50 p-3 text-sm text-red-700 border border-red-200">
-          <span className="font-semibold">Action Error:</span> {actionError}
-        </div>
-      )}
 
       <TicketsSection 
         records={ticketList?.items || []} 
